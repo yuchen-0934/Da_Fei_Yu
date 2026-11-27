@@ -1,0 +1,320 @@
+{
+  "authorityVersion": "AURABOT-IMPLEMENTED-CAPABILITY-RESTORE-001",
+  "establishedAt": "2026-11-28T00:10:00+08:00",
+  "provenanceStatus": "UPSTREAM_PROVENANCE_UNRESOLVED",
+  "releaseReady": true,
+  "releaseReadyNote": "Existing owner-private proactive messaging, SpeakUp, self-only Diary and Bilibili anonymous read were restored and verified in production. Purpose, Pet, bridge and Douyin remain partial or blocked; group and non-owner outbound stay forbidden.",
+  "authorityHistory": [
+    {
+      "authorityVersion": "AURABOT-DSH-UI-RECOVERY-001-R2",
+      "commit": "d8855175090b70403aae0edc295b25e92dd15583",
+      "tag": "aurabot-qq-ui-recovery-001-r2",
+      "bundlePath": "D:\\DaFeiYu\\Manifests\\authority-2026-11-27\\bundles\\dsh-aurabot-qq-ui-recovery-001-r2.bundle",
+      "bundleSha256": "CC51E2A2512000AA94D5D4DE84F17545C878CC1958D64518BCCBD31297746530",
+      "status": "PROTECTED_BASELINE"
+    },
+    {
+      "authorityVersion": "AURABOT-COMPACTION-ROOTCAUSE-001",
+      "commit": "409a89229f0f18e40cd3fc6e01c78bbada367a5e",
+      "tag": "v1.1.28-compaction.2",
+      "bundlePath": "D:\\DaFeiYu\\Manifests\\authority-2026-11-27\\bundles\\dsh-aurabot-qq-compaction-rootcause-001.bundle",
+      "bundleSha256": "BA7FC3CC5991CF28D2BC5F800045E38B0A8189E336F1E03A7EA92A22ED98723E",
+      "status": "PROTECTED_BASELINE_AND_R3_PARENT"
+    },
+    {
+      "authorityVersion": "AURABOT-DSH-UI-RECOVERY-001-R3",
+      "commit": "5bba6db94af89aeeb0d032f703c110380ff455a5",
+      "tag": "aurabot-qq-ui-recovery-001-r3-compaction2",
+      "bundlePath": "D:\\DaFeiYu\\Manifests\\authority-2026-11-27\\bundles\\dsh-aurabot-qq-ui-recovery-001-r3-compaction2.bundle",
+      "bundleSha256": "07AC766B8AAE420F290A031452930673D8401AAB4D8C26EA2A43B29B45578A55",
+      "status": "PROTECTED_BASELINE_AND_CAPABILITY_RESTORE_PARENT"
+    }
+  ],
+  "memoryCore": {
+    "canonicalRepo": "D:\\DaFeiYu\\Source-Code\\Aurabot-Core\\canonical\\memory-core-r3",
+    "branch": "main",
+    "commit": "74359b052a24f359c5d8833b859c960cfa559b9a",
+    "tag": "aurabot-core-authority-2026-11-27",
+    "bundlePath": "D:\\DaFeiYu\\Manifests\\authority-2026-11-27\\bundles\\memory-core-r3.bundle",
+    "bundleSha256": "CDFADB7116DE4C08677F27D3E0F40EDD7A0596131FE83B79BCE65754AFC90C5A",
+    "runtimeDir": "D:\\DaFeiYu\\Runtime\\MemoryCore-R3-Prod",
+    "listen": "http://127.0.0.1:7921",
+    "testResult": "281 PASS, 0 FAIL, 0 SKIP",
+    "liveCounts": {
+      "memories": 19,
+      "episodes": 70
+    },
+    "recoveryReview": {
+      "verdict": "PASS_WITH_BACKLOG",
+      "serviceState": "Disabled",
+      "enabledTriggers": 0,
+      "restartCount": 3,
+      "restartInterval": "PT1M",
+      "multipleInstances": "IgnoreNew",
+      "supervisorState": "Disabled",
+      "watchdogState": "Disabled",
+      "productionStateChanged": false,
+      "minimalFuturePlan": "Designate AurabotMemoryCoreService as sole owner, enable its existing trigger, retain IgnoreNew/retry/maintenance lock, and retire duplicate manual ownership; validate only in an isolated equivalent environment."
+    }
+  },
+  "qqPlugin": {
+    "canonicalRepo": "D:\\DaFeiYu\\Source-Code\\Aurabot-Core\\canonical\\dsh-aurabot-qq",
+    "branch": "fix/existing-capability-restore-001",
+    "commit": "f7349b53659767c1573483bac2870fc023a1ae62",
+    "tag": "aurabot-qq-capability-restore-001-r2",
+    "integration": {
+      "r3CandidateCommit": "dd73255218e8b70d161094e9f6eb25019c64e3f1",
+      "r3CandidateTag": "aurabot-qq-ui-recovery-001-r3",
+      "compactionBaseCommit": "409a89229f0f18e40cd3fc6e01c78bbada367a5e",
+      "compactionBaseTag": "v1.1.28-compaction.2",
+      "r3IntegratedCommit": "5bba6db94af89aeeb0d032f703c110380ff455a5",
+      "r3IntegratedTag": "aurabot-qq-ui-recovery-001-r3-compaction2",
+      "mainBranchMoved": false,
+      "concurrentWorktreePreserved": true
+    },
+    "bundlePath": "D:\\DaFeiYu\\Manifests\\authority-2026-11-27\\bundles\\dsh-aurabot-qq-capability-restore-001-r2.bundle",
+    "bundleSha256": "09016c62e1b7c39f6067b3a2a469533810560ca577b754482445e5aa68a0b723",
+    "releaseDir": "D:\\DaFeiYu\\Runtime\\releases\\dsh-aurabot-qq-1.1.28-capability-restore.2",
+    "version": "1.1.28-capability-restore.2",
+    "buildId": "aurabot-implemented-capability-restore-001-r2+r3-compaction2",
+    "activeProfile": "D:\\DaFeiYu\\Runtime\\DSH-Prod\\dsh-home\\profiles\\web\\package.json",
+    "activeJunction": "D:\\DaFeiYu\\Runtime\\DSH-Prod\\dsh-home\\profiles\\web\\node_modules\\dsh-aurabot-qq",
+    "profiles": {
+      "desktop": {
+        "packagePath": "D:\\DSH\\DSH-Home\\profiles\\desktop\\package.json",
+        "deploymentPath": "D:\\DSH\\DSH-Home\\profiles\\desktop\\node_modules\\dsh-aurabot-qq",
+        "previousDeploymentPath": "D:\\DSH\\DSH-Home\\profiles\\desktop\\node_modules\\dsh-aurabot-qq.previous-ui-recovery-1",
+        "deploymentMode": "ntfs-hardlink-tree",
+        "hardlinkedFiles": 195,
+        "host": "http://127.0.0.1:43120",
+        "runtimeMode": "ui-only",
+        "upstream": "http://127.0.0.1:43121",
+        "authFile": "D:\\DaFeiYu\\Config\\Secrets\\dsh-web-launch-url.txt"
+      },
+      "web": {
+        "packagePath": "D:\\DaFeiYu\\Runtime\\DSH-Prod\\dsh-home\\profiles\\web\\package.json",
+        "deploymentPath": "D:\\DaFeiYu\\Runtime\\DSH-Prod\\dsh-home\\profiles\\web\\node_modules\\dsh-aurabot-qq",
+        "deploymentMode": "junction",
+        "host": "http://127.0.0.1:43121",
+        "runtimeMode": "single-full-aurabot-runtime"
+      }
+    },
+    "testResult": "178 PASS, 0 FAIL, 0 SKIP, 0 CANCELLED (163 R3/compaction baseline + 15 capability restore)",
+    "bundleRestoreVerification": {
+      "status": "PASS",
+      "bundleVerify": "PASS",
+      "restoredCommit": "f7349b53659767c1573483bac2870fc023a1ae62",
+      "gitFsck": "PASS",
+      "restoredTests": "178 PASS, 0 FAIL, 0 SKIP"
+    }
+  },
+  "externalDependencies": {
+    "dsh": {
+      "version": "0.2.1-rc.2",
+      "desktopProductVersion": "2.0.18.0",
+      "tokenMeter": "@deepseek-ai/dsh-token-meter@0.2.1-rc.2",
+      "compactionBasic": "@deepseek-ai/dsh-compaction-basic@0.2.1-rc.2"
+    },
+    "snowluma": {
+      "version": "2.1.1",
+      "configPath": "D:\\DaFeiYu\\Config\\snowluma-prod.json",
+      "runtimeState": "RUNNING",
+      "restartAuthorization": "GRANTED_AND_COMPLETED",
+      "runtimePid": 10748,
+      "supervisorPid": 24988,
+      "listen": ["127.0.0.1:3000", "127.0.0.1:3001", "127.0.0.1:5099"]
+    }
+  },
+  "databaseAndSpoolBaseline": {
+    "dbPath": "D:\\DaFeiYu\\Runtime\\Data\\MemoryCore\\memory-core.db",
+    "dbSha256": "43C3F31A521493B60F576216ED9CB3D94A2FF7B5CCA96E19DD8FD224D7A62338",
+    "walSha256": "0D32691663785595E4D0AB280D2EB286F875018D013CD8E88EF4D9D8DFD25CB1",
+    "shmSha256": "8739FCEBAE3FE527F363701BD007F503720F3EF65C87491C9FC8E90BD10842C7",
+    "spoolPath": "D:\\DaFeiYu\\Runtime\\DSH-Prod\\dsh-home\\plugins-data\\aurabot\\inbound-spool.jsonl",
+    "spoolSha256": "8140957EE5EA734AD9DC43501B5BA6C24054DF12D0D6FDEE6A07360A5AEA178E",
+    "spoolLines": 147
+  },
+  "databaseAndSpoolBaselineNote": "Hashes above remain the original authority-baseline capture, not a seal of current bytes. The authorized Diary restoration added PRIVATE_OWNER memory proposals through the existing Core path; live counts are memories=20, episodes=70. No DB/Spool schema or DPAPI credentials were changed.",
+  "credentialsProtection": {
+    "scheme": "DPAPI-CurrentUser",
+    "dpapiFile": "D:\\DaFeiYu\\Config\\Secrets\\memory-core-tokens.dpapi.json",
+    "coreConfig": "D:\\DaFeiYu\\Config\\Secrets\\memory-core-prod.json",
+    "consumers": ["qq-plugin", "admin", "extract-worker"]
+  },
+  "rollbackAssets": "D:\\DaFeiYu\\Backups\\AURABOT-AUTHORITY-BASELINE-001-20261127",
+  "runtimeModeBoundary": {
+    "mode": "owner-private-gated-proactive",
+    "canaryOutboundGate": true,
+    "canaryProactiveBlockedDefault": true,
+    "ownerProactiveEnabled": true,
+    "diaryPublishEnabled": true,
+    "speakUpEnabled": true,
+    "diaryEnabled": true,
+    "diaryVisibility": "self",
+    "diaryAttachImage": false,
+    "biliEnabled": true,
+    "biliAnonymousReadOnly": true,
+    "douyinEnabled": false,
+    "qzoneSocialEnabled": false,
+    "purposeEnabled": false,
+    "bridgeEnabled": false,
+    "groupOutboundForbidden": true,
+    "nonOwnerPrivateForbidden": true,
+    "maxProactivePerDay": 4
+  },
+  "uiRecoveryVerification": {
+    "status": "PASS_WITH_BACKLOG",
+    "codeVerdict": "PASS_WITH_BACKLOG",
+    "productionBlocker": null,
+    "finalVerifyStatus": "DUAL_PROFILE_OPERATIONAL",
+    "dualProfileUiVerified": true,
+    "singleAurabotRuntimeConfirmed": true,
+    "tokenRotated": true,
+    "testVerified": true,
+    "gitSealed": true,
+    "authorityManifestUpdated": true,
+    "finalVerify": {
+      "snowlumaRestored": true,
+      "onebotSingleConnection": true,
+      "webR3Auth": true,
+      "desktopProxyAuth": true,
+      "realDesktopUiRefresh": true,
+      "targetedTests": "18 PASS, 0 FAIL (UI-only proxy + real DSH compaction E2E)",
+      "productionConfigurationChanged": false,
+      "proactiveQqMessageSent": false
+    },
+    "managementApi": {
+      "verdict": "PASS",
+      "webExactUnauthenticated": 401,
+      "webPrefixUnauthenticated": 401,
+      "webCrossOrigin": 403,
+      "desktopExactUnauthenticated": 401,
+      "desktopPrefixUnauthenticated": 401,
+      "desktopCrossOrigin": 403,
+      "isolatedDesktopAuthenticatedReadWrite": "PASS",
+      "productionDesktopAuthenticatedUiRead": "PASS_AFTER_REFRESH",
+      "productionWriteReplay": "NOT_PERFORMED",
+      "publicOrLanListener": false,
+      "matchingFirewallAllowRules": 0
+    },
+    "mood": {
+      "verdict": "PASS",
+      "pluginBase": 60,
+      "effectiveProjection": 60,
+      "coreMentalProjection": null,
+      "coreUnavailableLabel": "暂不可用（不改变插件心情）",
+      "moodJsonWriteback": false,
+      "stateMachineOrSchemaChanged": false
+    },
+    "webToken": {
+      "mechanism": "DSH per-process 32-byte random launch token",
+      "restrictedFile": "D:\\DaFeiYu\\Config\\Secrets\\dsh-web-launch-url.txt",
+      "acl": "CurrentUser and SYSTEM only",
+      "launchStatus": 302,
+      "missingTokenStatus": 401,
+      "wrongTokenStatus": 401,
+      "cookieHttpOnly": true,
+      "cookieSameSiteStrict": true,
+      "historicalTokensRejected": 11,
+      "historicalTokensAccepted": 0,
+      "ordinaryLogTokenHits": 0
+    },
+    "historicalTokenArchive": {
+      "path": "D:\\DaFeiYu\\Backups\\AURABOT-DSH-UI-RECOVERY-001-R2-20261127\\token-rollback",
+      "inheritanceProtected": true,
+      "allowedIdentities": ["CurrentUser", "NT AUTHORITY\\SYSTEM"],
+      "invalidatedMarkerPreserved": true
+    },
+    "qqRuntime": {
+      "ownerProfile": "web",
+      "onebotState": "connected",
+      "onebotEstablishedConnections": 1,
+      "onebotClientPid": 15936,
+      "onebotListenerPid": 10748,
+      "desktopOneBotConnections": 0,
+      "snowlumaPort3000Listening": true,
+      "snowlumaPort3001Listening": true,
+      "snowlumaPort5099Listening": true,
+      "pluginLoadErrors": 0
+    },
+    "continuityPage": "NOT_PRESENT",
+    "reportPath": "D:\\DaFeiYu\\Reports\\AURABOT-DSH-UI-RECOVERY-001-R3-REPORT.md"
+  },
+  "capabilityRestoreVerification": {
+    "status": "PASS_WITH_BACKLOG",
+    "finalStatus": "EXISTING_CAPABILITIES_RESTORED",
+    "ownerProactiveMessaging": "OWNER_PROACTIVE_MESSAGING_ENABLED",
+    "speakUp": "SPEAKUP_RESTORED",
+    "diary": "DIARY_RESTORED",
+    "platformCapabilities": "PLATFORM_CAPABILITIES_VERIFIED",
+    "securityBoundaries": "SECURITY_BOUNDARIES_PRESERVED",
+    "productionDeployment": "PRODUCTION_DEPLOYED",
+    "production": {
+      "webPid": 24444,
+      "desktopPid": 22800,
+      "webVersion": "1.1.28-capability-restore.2",
+      "onebotEstablishedConnections": 1,
+      "onebotClientPid": 24444,
+      "desktopOnebotConnections": 0,
+      "ownerProactiveRealDelivery": true,
+      "ownerProactiveReceiptAccounting": "speakup=1",
+      "diarySelfOnlyPublications": 3,
+      "diaryScheduledPublications": 2,
+      "diaryManualVerificationPublications": 1,
+      "diaryRemoteReconciled": true,
+      "diaryUncertainResults": 0,
+      "diaryMemoryIdentity": "PRIVATE_OWNER proposals accepted; no INVALID_IDENTITY",
+      "bilibiliAnonymousRead": "nav/search/view/comments PASS",
+      "bilibiliWriteWithoutCredentials": "BLOCKED",
+      "douyin": "DISABLED_BLOCKED_NO_LOGIN",
+      "purpose": "PARTIAL_DISABLED",
+      "pet": "PARTIAL_NOT_CLAIMED_RESTORED",
+      "bridge": "IMPLEMENTED_DISABLED",
+      "restartPersistence": "PASS",
+      "desktopAuthenticatedPanel": "PASS",
+      "webUnauthenticated": 401,
+      "webCrossOrigin": 403,
+      "desktopUnauthenticated": 401,
+      "desktopCrossOrigin": 403,
+      "memoryCounts": {
+        "memories": 20,
+        "episodes": 70
+      },
+      "moodBase": 60,
+      "moodEffective": 60,
+      "persona": "大肥鱼",
+      "errors": 0
+    },
+    "isolatedTests": "178 PASS, 0 FAIL",
+    "bundleRestoreTests": "178 PASS, 0 FAIL",
+    "reportPath": "D:\\DaFeiYu\\Reports\\AURABOT-IMPLEMENTED-CAPABILITY-RESTORE-001-REPORT.md",
+    "reportSha256": "71baccab509d35c4b88799e9b429daa246734375ed5ccc0bdb8a10aae7a767b9",
+    "rollbackPackage": "D:\\DaFeiYu\\Backups\\AURABOT-IMPLEMENTED-CAPABILITY-RESTORE-001-20261127"
+  },
+  "officialPluginInvestigation": {
+    "checkedRegistry": "https://registry.npmmirror.com",
+    "officialDeepSeekAurabotPackage": null,
+    "communityForksFound": ["dsh-aurabot-cola@1.3.4", "mino-aurabot@1.1.24", "aurabot-voice-breeze@1.0.0"],
+    "installedInProd": false,
+    "reason": "No official @deepseek-ai/dsh-aurabot* package exists; community forks not installed"
+  },
+  "externalDeviceAndCapabilityAudit": {
+    "adbPhoneControl": "UNAVAILABLE (adb exit 0xC0000135 / no device connected)",
+    "biliCookieConfigured": false,
+    "voiceEnvDirsPresent": ["D:\\DS\\rvc-env", "D:\\DS\\tts-env", "D:\\Aurabot\\rvc"],
+    "intentBusInPlugin": false
+  },
+  "legacyCleanup": {
+    "scratchDirsRemoved": [
+      "AURABOT-DSH-OFFLINE-DIST-FINAL-CLOSURE-002",
+      "AURABOT-DSH-OFFLINE-DIST-FINAL-REVIEW-001",
+      "authority-bundle-verify-20261127",
+      "closeout-005",
+      "compaction-restore-001",
+      "dsh-isolated-r5",
+      "reconciliation-001",
+      "restore-sim-001"
+    ],
+    "archiveUntouched": "D:\\DaFeiYu-Archive"
+  }
+}

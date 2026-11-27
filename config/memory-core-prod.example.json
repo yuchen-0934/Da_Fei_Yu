@@ -1,0 +1,6 @@
+{
+  "host": "127.0.0.1",
+  "port": 7921,
+  "dataDir": "<DAFEIYU_ROOT>\\Memory\\MemoryCore",
+  "tokenFile": "<DAFEIYU_ROOT>\\Config\\Secrets\\memory-core-tokens.dpapi.json"
+}

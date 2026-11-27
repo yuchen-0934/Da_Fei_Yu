@@ -1,0 +1,8 @@
+{
+  "items": [],
+  "profiles": {},
+  "insights": [],
+  "styles": [],
+  "rev": 1,
+  "_note": "R3 研发隔离沙盒专用合成空源：禁止指向生产 memories.json。真实迁移/对拍请在临时目录用合成夹具。"
+}

@@ -1,0 +1,24 @@
+{
+  "name": "dafeiyu-memory-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "大肥鱼独立记忆核心服务：统一 API + 权限网关 + SQLite 单一写者（架构设计 M1/M2）",
+  "scripts": {
+    "start": "node --no-warnings src/main.js",
+    "init-db": "node --no-warnings src/init-db.js",
+    "migrate": "node --no-warnings src/migrate.js",
+    "extract": "node --no-warnings src/extract-worker.mjs",
+    "extract:dry": "node --no-warnings src/extract-worker.mjs --dry-run --llm stub",
+    "backup": "node --no-warnings src/backup.js",
+    "m4-snapshot": "node --no-warnings src/m4-snapshot.mjs",
+    "export": "node --no-warnings src/export-legacy.mjs",
+    "sync": "node --no-warnings src/sync-prod.mjs",
+    "sync:dry": "node --no-warnings src/sync-prod.mjs --dry-run",
+    "watchdog": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/watchdog.ps1",
+    "test": "node --no-warnings tests/run-all.mjs"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

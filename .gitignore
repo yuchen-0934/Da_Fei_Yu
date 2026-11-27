@@ -1,0 +1,14 @@
+/.env
+*.dpapi.json
+*.db
+*.db-wal
+*.db-shm
+*.jsonl
+*.zstd
+*.log
+node_modules/
+/Config/Secrets/
+/Memory/
+/Runtime/
+/Backups/
+/scratch/

@@ -1,0 +1,34 @@
+{
+  "schema": "aurabot.external-dependencies.v1",
+  "baselineId": "AURABOT-WORKSPACE-CLOSEOUT-005",
+  "confirmedAt": "2026-11-26",
+  "note": "唯一可信外部依赖基线。哈希来自 2026-11-26 对正式安装的实测并与独立审计 AURABOT-WORKSPACE-FINAL-REVIEW-001 交叉确认。升级依赖必须显式修改本文件并经人工确认，禁止运行时读取待验证文件旁边的清单，禁止自动接受新哈希。{HOME} 仅展开为本机用户主目录，避免在 Git 中夹带个人路径。",
+  "dsh": {
+    "packageName": "@deepseek-ai/dsh",
+    "version": "0.2.1-rc.2",
+    "approvedCliPath": "D:\\DSH\\DSH Desktop\\resources\\app\\node_modules\\@deepseek-ai\\dsh\\lib\\bin.js",
+    "cliSha256": "092472fa2a55ac54a8616498d9ab969bda9a7443f44490467c51a5f22f198b02",
+    "cliSizeBytes": 11799
+  },
+  "snowluma": {
+    "version": "2.1.1",
+    "approvedDir": "{HOME}\\SnowLuma",
+    "projectConfigRelPath": "Config\\snowluma-prod.json",
+    "pluginConfigRelPath": "Runtime\\DSH-Prod\\dsh-home\\plugins-data\\aurabot\\config.json",
+    "indexMjs": {
+      "sha256": "e23ed3d4aa7e01e7f45400a7ffe6b0c4b67bb6d011f776f2fd04b959510435e6",
+      "sizeBytes": 9407603,
+      "requiredPrefix": "import { createRequire as __snowlumaCreateRequire } from \"node:module\";"
+    },
+    "nodeExe": {
+      "sha256": "d702daa815eabbff763c7d3808e235cf031cf2ca70211b56847bc72f51e240e5",
+      "sizeBytes": 93915464,
+      "peMachine": 34404,
+      "peOptionalMagic": 523
+    },
+    "requiredNativeModules": [
+      "native\\snowluma-win32-x64.node",
+      "native\\websocket-win32-x64.node"
+    ]
+  }
+}

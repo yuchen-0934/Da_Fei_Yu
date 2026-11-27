@@ -1,0 +1,9 @@
+node_modules/
+data/
+logs/
+*.log
+*.db
+*.db-*
+config.json
+test-runtime-consolidation/
+test-targeted-optimizations/

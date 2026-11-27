@@ -1,0 +1,10 @@
+node_modules/
+data/
+data-*/
+logs/
+*.log
+*.db
+*.db-*
+config/default.json
+config/dev.json
+_backup/

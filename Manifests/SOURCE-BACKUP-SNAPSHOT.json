@@ -1,0 +1,1544 @@
+{
+  "authorityTag": "aurabot-authority-backup-2026-11-28",
+  "createdAt": "2026-11-28T01:15:35+08:00",
+  "sources": {
+    "memoryCore": {
+      "commit": "74359b052a24f359c5d8833b859c960cfa559b9a",
+      "tag": "aurabot-core-authority-2026-11-27",
+      "version": "0.1.0"
+    },
+    "qqPlugin": {
+      "commit": "64fb7c23a7ad9b4c3f166333a3b2d104bef18834",
+      "tag": "aurabot-qq-capability-restore-authority-2026-11-28",
+      "version": "1.1.28-capability-restore.2"
+    }
+  },
+  "fileCount": 305,
+  "files": [
+    {
+      "path": ".gitattributes",
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
+      "bytes": 8
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "ddb88889e9440f39472d69043309ab6c03aabaf227adbaa421a23ad2c123a6d4",
+      "bytes": 133
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "5f1be26720e5943f13b87465a2086423429ac893ac3663501b68b1b24450f6ae",
+      "bytes": 4199
+    },
+    {
+      "path": "AURABOT-AUTHORITY-MANIFEST.json",
+      "sha256": "d6567d161b58007408c3279946cca2c0b5651a20370df597ae66d57a55785ea5",
+      "bytes": 14357
+    },
+    {
+      "path": "config/memory-core-prod.example.json",
+      "sha256": "5a9f40285b09738467b0853186a243ebf54b8fcc74211ae015a9d30dc976f76f",
+      "bytes": 173
+    },
+    {
+      "path": "dsh-aurabot-qq/.gitattributes",
+      "sha256": "ad040c2d702221fbce1c2279696eedeb707d38415a7bedb698d4e682b34bbd1f",
+      "bytes": 37
+    },
+    {
+      "path": "dsh-aurabot-qq/.gitignore",
+      "sha256": "1d7d4d82e1d3a30aef096759a4ac9fa5400e3ad8e4341c211123e07c45d9da8a",
+      "bytes": 122
+    },
+    {
+      "path": "dsh-aurabot-qq/assets/dafeiyu.jpg",
+      "sha256": "41e20f21de3ec26c7ddd9f81e4cb6fc769b61195cd854e978d39fceb0c5b0d4b",
+      "bytes": 284924
+    },
+    {
+      "path": "dsh-aurabot-qq/CHANGELOG.md",
+      "sha256": "1a1399d79f1cb65a78a9a52b026b4f4479984d648a4cb86be95c420db897e6fd",
+      "bytes": 53248
+    },
+    {
+      "path": "dsh-aurabot-qq/client/client.js",
+      "sha256": "7620428b939213117622c48df241ce3aa1e5f9bca516ce15e7ceaf6cda149ae9",
+      "bytes": 305447
+    },
+    {
+      "path": "dsh-aurabot-qq/config/external-dependencies.json",
+      "sha256": "c51807209b48cb2f4741f6c6c89e20144bc8b98f2837f8bb4b3eb6172696160b",
+      "bytes": 1641
+    },
+    {
+      "path": "dsh-aurabot-qq/config/launch-targets.json",
+      "sha256": "b08930aae320caf4c05575b5e7dc77ebb6c91ace9d92e6c0387c36939d14efc0",
+      "bytes": 1986
+    },
+    {
+      "path": "dsh-aurabot-qq/cordis.patch.yml",
+      "sha256": "9c2089cb11bf9e31aba99e1f3d950b9390e9035159924eb588ecb6346209869a",
+      "bytes": 8405
+    },
+    {
+      "path": "dsh-aurabot-qq/docs/USER-MANUAL.md",
+      "sha256": "bdb61f6c81da99d994d3817808ec2cf785e2a2b94c8eef91ab1bbd4b82d70980",
+      "bytes": 26209
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/README.md",
+      "sha256": "69ae849f88cc685a772f1e2a19ee5da1aeaf4d3e3b59823557728368dd353b56",
+      "bytes": 272
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/browser-client.mjs",
+      "sha256": "89ea252c238d52e6add1d6477935e647149b7bcc33d53c7fda830cfe9a6f7d0f",
+      "bytes": 5229
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/browser-client.test.mjs",
+      "sha256": "97d9d552664e3a4ec330c6ca713091008ea37cb74b404314639a1d8b07f71b8d",
+      "bytes": 6723
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/browser.cjs",
+      "sha256": "c0bf6cb0986b23916ccd8c1c1a6e15ab5498ecef3b42112cd1feecbd0967dabe",
+      "bytes": 7342
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/build.test.mjs",
+      "sha256": "19b45738441ba47c573dc906d296463664047676165cb6b3ac76dad0c8218e71",
+      "bytes": 1202
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/cookie-guide.mjs",
+      "sha256": "1c604723da4877b49af34e9690303e9872283a4e06d2f288d4afa13f5991cac7",
+      "bytes": 1130
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/external-browser.mjs",
+      "sha256": "37dfcc0fb0ad40f503f67d8d3b797a2f4cb9659d14b5a30fa5ef81a596b2ba57",
+      "bytes": 934
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/external-browser.test.mjs",
+      "sha256": "f95d0bc438cc20cee6f501266c52a93fa4e6600113b6282e892728581992a751",
+      "bytes": 878
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/fixtures/forum-legacy.html",
+      "sha256": "99922cdb540a792d3ad0a8323705faa5d1b4c841f4cca28904cefb008b880ea2",
+      "bytes": 262
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/fixtures/forum-modern.html",
+      "sha256": "89898c22c12d664eda3b41232612af59636bc79cc721e9857eb7bf4821bd71af",
+      "bytes": 398
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/fixtures/home.html",
+      "sha256": "4d1307c00dc655f53d10b33ba07ec1450315c2601484b4f652b26d6d4e65f4b1",
+      "bytes": 371
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/fixtures/post-modern.html",
+      "sha256": "e59ffe44a428330d90a4d495b26152300973cb143f07670b1762f43597c9cb02",
+      "bytes": 324
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/host-panel.test.mjs",
+      "sha256": "77630824af898b4dc0daedb94b2230018cca2f88008bb040b07ee2124173ac19",
+      "bytes": 1434
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/index.mjs",
+      "sha256": "dcff91c10477028e24891c1f4e7335246d82c68507bebae4302b983f413db7e0",
+      "bytes": 16457
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/LICENSE",
+      "sha256": "a0a3c7730418fd428a86d3caaab62b5fce0a0ee2b5aef2da37f0af0454097c59",
+      "bytes": 1098
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/lifecycle.test.mjs",
+      "sha256": "11817a79dd1dcb334fc32d7d0ef4f345066d88ea59724f1b5a1f7b7812b49ad9",
+      "bytes": 7967
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/login.cjs",
+      "sha256": "69917d5881e8860d2282254438dcfacde8d75a3fd7d11305690b001f45b9fae9",
+      "bytes": 1029
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/login.test.mjs",
+      "sha256": "cd9d08ffe883b8b6fbe4a0d467eb310cdc7ed161b8ba91f6db3df7f5953b35b2",
+      "bytes": 2293
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/package-lock.json",
+      "sha256": "b04c819c506e3008c5ccda6d9c82ee96a99e1c9a22a86fa622887f9748204d2b",
+      "bytes": 26434
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/package.json",
+      "sha256": "e953990eff155a093864859ef40a50a088400ddebd54ddf245f6c385f71ce0be",
+      "bytes": 579
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/panel.js",
+      "sha256": "689ffaf030e370537e852a2a4270e21fcbc984857fd00fb8ec93a1060c7817b2",
+      "bytes": 8382
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/panel.test.mjs",
+      "sha256": "fde89be83b5ab15e31cf6ed38208b610a87f7d4900c7ec902b7db560ae3d373f",
+      "bytes": 6439
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/reader.test.mjs",
+      "sha256": "aa69f067314c7913e28d887920a6a83dcf4b48ed92f4c884a203c7b952406d5f",
+      "bytes": 6215
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/README.md",
+      "sha256": "6d3d38eacaa62e7f9f79d6e3a3338bdd7e94160283ad9969701d1e4cfcb7da49",
+      "bytes": 9894
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/scripts/build.mjs",
+      "sha256": "295e534709051d92f7fe6c2c6abec95b629e1376cb09f592c7b34b8da57ccd6f",
+      "bytes": 1445
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/scripts/install.mjs",
+      "sha256": "ea049627b85ec61fdf6ed2dcbe58543c138a768a53c4f2a064bee7085767bd07",
+      "bytes": 1304
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/session.cjs",
+      "sha256": "f7abfd2b0bdb5284046b26b581a59e9d436a7e4fd2f9f40200d1dea178b06b40",
+      "bytes": 2816
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/tieba.mjs",
+      "sha256": "fc2c84e688769bfc96d5fd370c32773d737ff389ce5b954d4394524d6df6e330",
+      "bytes": 14694
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/tieba.test.mjs",
+      "sha256": "4668c4443f2346e11c2d93d208da938119134180014fcc1f94fe5ae2223b0876",
+      "bytes": 5453
+    },
+    {
+      "path": "dsh-aurabot-qq/extensions/tieba-reader/transport.mjs",
+      "sha256": "e693c26faa19cddeb4a7d6444251514be5cfda7b04a4f07d7799676e6f0d994f",
+      "bytes": 3439
+    },
+    {
+      "path": "dsh-aurabot-qq/LICENSE",
+      "sha256": "a0a3c7730418fd428a86d3caaab62b5fce0a0ee2b5aef2da37f0af0454097c59",
+      "bytes": 1098
+    },
+    {
+      "path": "dsh-aurabot-qq/package.json",
+      "sha256": "0a1f331eef750fef58b33ec261634923fd3cfaba871dbd5a7d5ad628e4ece4cd",
+      "bytes": 1477
+    },
+    {
+      "path": "dsh-aurabot-qq/personas/dafeiyu.md",
+      "sha256": "70295531945326e1aa77fe26d01970124e3d011080cdadaa5e68f5f5f9c70f14",
+      "bytes": 3830
+    },
+    {
+      "path": "dsh-aurabot-qq/README.md",
+      "sha256": "c25f2c45645def2c265eabeae793193e7f5db59938228a4a3422780a53ed6617",
+      "bytes": 19711
+    },
+    {
+      "path": "dsh-aurabot-qq/scripts/provision-persona.mjs",
+      "sha256": "7ef030915d08e98cde2198c4e3e2da9d578f03946947544574685a0eeb9ce699",
+      "bytes": 3046
+    },
+    {
+      "path": "dsh-aurabot-qq/scripts/start-project.mjs",
+      "sha256": "4de72a3d5fb8de170f21a272fdccacca340d804f299fdbdf0c10df79b50599a5",
+      "bytes": 3918
+    },
+    {
+      "path": "dsh-aurabot-qq/scripts/verify-external-runtime.mjs",
+      "sha256": "c2592d2c8bb8cd06d47fb55542ecb49c9f0a6c75dafbd6f60688d47ce96d8ffe",
+      "bytes": 9469
+    },
+    {
+      "path": "dsh-aurabot-qq/src/bili/api.js",
+      "sha256": "048a7435ab7305aad7194486ffd5583b2677fef0784ebc5c219760df5b83bb54",
+      "bytes": 13559
+    },
+    {
+      "path": "dsh-aurabot-qq/src/bili/duty.js",
+      "sha256": "cd7262e9f6c39b905c0177157be432ec7e2960469b9af01c4908cb773a647913",
+      "bytes": 22832
+    },
+    {
+      "path": "dsh-aurabot-qq/src/bili/shots.js",
+      "sha256": "d2a6f418f525fd34afe07000191762fe8362d127c8e556fdaf71ac3a59e26e2d",
+      "bytes": 5736
+    },
+    {
+      "path": "dsh-aurabot-qq/src/bili/vision.js",
+      "sha256": "a03ff51e77c3ba2e124c374a68ef4b47985e8e78b7d82b28dd16a0c8d51353ce",
+      "bytes": 8686
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/access.js",
+      "sha256": "e837bce10d874e5941922d859fbf26d7b10cae6816f369e758faf46a6c5e2755",
+      "bytes": 3710
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/chat-model.js",
+      "sha256": "60b210d04fdad40e8df78b621c821d00f69d2237839d93e1d24fe3447223a638",
+      "bytes": 3180
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/commands.js",
+      "sha256": "54697c18b7972cd182a2ed2ad0781af6b3b78fdc2538691b34cd329c042739ce",
+      "bytes": 30380
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/compaction-bridge.js",
+      "sha256": "24fa8850aed9497629b82214191b06a6e273140c8025acacd37458bb96f9e43b",
+      "bytes": 8002
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/faces.js",
+      "sha256": "77ae179926aafa8d7b882ac60015a91f8b72db0fd598ef5c2f53abb1a0356a70",
+      "bytes": 5831
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/group-policy.js",
+      "sha256": "ba64ec395bb531f89800d2aac1737bdeded9dd773140832d9216f39e4d532682",
+      "bytes": 7417
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/group-roles.js",
+      "sha256": "117c3c2e4a59cfe166049631cacc700b4a304ed6579f3b2eb09c20c5222ab900",
+      "bytes": 1707
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/hub.js",
+      "sha256": "5b48ece85a3eeb3b6bd7cab7c1f07d90cc8592363e3c4862bd7da87b9f0ee5bc",
+      "bytes": 132673
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/inbound.js",
+      "sha256": "7f3be13b940fa7b448fba1dc715d9b06f4099a3f25e110c81d30887e3a76140e",
+      "bytes": 7075
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/mentions.js",
+      "sha256": "4d3f069c44fd5c5b0d488a54d962fd8d83243e7f9f80249ce7cee1341d72ab12",
+      "bytes": 3916
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/recent-media.js",
+      "sha256": "83c7f81fd7d9db98e6242d75af5249d1cc84465727b99ad179ec5068556e2608",
+      "bytes": 2373
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/reconcile.js",
+      "sha256": "7b4c1edddf5e2851f090f2dc30266d4e1b1bfb4b71f4445f450569c691fb5a0b",
+      "bytes": 6642
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/reply.js",
+      "sha256": "3e0d61da9dbe64accb7d11275155df5ee4e835034209215a417572a0b0a2cc34",
+      "bytes": 6251
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/spool.js",
+      "sha256": "878d42b1ab5afe655b5231da03ca9eece92ad72d5020755dd95bd09bbafe66a4",
+      "bytes": 11406
+    },
+    {
+      "path": "dsh-aurabot-qq/src/chat/title-filter.js",
+      "sha256": "2a0aa4d2934ea9df821b953fc73e6581dfa9edb2f7748c3600d7ad04f8e8bb70",
+      "bytes": 4086
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/behavior-context.js",
+      "sha256": "7b81b0c959e9b062729703aa48e56d24644e9aaf5883098c07eeb1f1968b8fd6",
+      "bytes": 16060
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/behavior-gate.js",
+      "sha256": "a0d3822e67f391083207eff96a1981908d3760e9328653ccec455f6bb2182c82",
+      "bytes": 18599
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/bridge.js",
+      "sha256": "1145188bcca5abc380a3f72c596e247813191f138cab882807ba4b65b6cc8f03",
+      "bytes": 13681
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/config.js",
+      "sha256": "05b3c70f4f095891fde9a240777066a7eaf1990ebc448b43f5c6ec37f4374e98",
+      "bytes": 35296
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/img.js",
+      "sha256": "e80c78d92a82caeb0be7f5e96509c65d1126ee32f7bfbc588b6444b828defbfe",
+      "bytes": 6197
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/llm.js",
+      "sha256": "90d6ea50679e1b4be5292caa227dde6d749128bc57126707b2d0c5f0e1d73bef",
+      "bytes": 7577
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/logger.js",
+      "sha256": "89fcd9253e5b1de9c75c70b11f67fa29c14307f1eb9486208b49c9d1ca3d1e13",
+      "bytes": 2551
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/memory-core-client.js",
+      "sha256": "34e24609573a88cdadc357b6ad2428c760e1a04ad827e7adb34a570f5223126e",
+      "bytes": 3333
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/modules.js",
+      "sha256": "a7e544340d5154a812460761fb2348dcd9244aed2b4f868dd66fe3b224ab7c9c",
+      "bytes": 36315
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/net.js",
+      "sha256": "077c6d16ecf07d883beccad5d2840a5bca10cef9b83147c54bc277197b5cf412",
+      "bytes": 4065
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/protected-credentials.js",
+      "sha256": "3cc0ebdc19cbd056d925a9b2a4e86e3f01e57b2133e08040cc4420449fa93eeb",
+      "bytes": 1550
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/redact.js",
+      "sha256": "2673728512956b22680e783932d0d4d14920aac9ec4b7e9edcccf6fa7e8455d8",
+      "bytes": 1186
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/store.js",
+      "sha256": "b5c5aced5219d8fb989cbe53d7b9db0a0647aab01fd4fe8164500012a6b23a40",
+      "bytes": 2907
+    },
+    {
+      "path": "dsh-aurabot-qq/src/core/update.js",
+      "sha256": "d4d0c98d7128af7d99223971dc820c120c1a7c986c05b2bb791c39108c050d23",
+      "bytes": 2929
+    },
+    {
+      "path": "dsh-aurabot-qq/src/douyin/browser.js",
+      "sha256": "d116b2c114740f6cc973383e4b3dfe9b37280dd6d7549d9651256f9b1780e510",
+      "bytes": 15577
+    },
+    {
+      "path": "dsh-aurabot-qq/src/douyin/duty.js",
+      "sha256": "eadec90bb55f52ce054d88d1c355383dbfae27972fbc9ab0113b994e57a0bdc5",
+      "bytes": 40287
+    },
+    {
+      "path": "dsh-aurabot-qq/src/douyin/site.js",
+      "sha256": "fced6792e50b1225f8f23e001d6867fca7e8c1c44640da69f1da8ee84c87631a",
+      "bytes": 35966
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/codex-auth.js",
+      "sha256": "7d530e311e038659aa88837dba6651c42828f5aa9fabe50684dff9cf2c769689",
+      "bytes": 15452
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/codex-image.js",
+      "sha256": "69ec25397dea1c4c9696e63dc51d995a90fec5bfdaaceafe8216021c19ab5cae",
+      "bytes": 2823
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/companion.js",
+      "sha256": "2a0a36cb12e5b4c27beac543e439b6e7e08ef6c4ee1c18c9c529111a23cdde14",
+      "bytes": 18476
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/diary-image.js",
+      "sha256": "b58a69a93c267f3818a9116a9f32b2f3835333fe5740fd38aebb4d1e1f8d7a65",
+      "bytes": 1308
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/image-shape.js",
+      "sha256": "702758255fb6eb8335cd3087c6d1dfd2a74d2d60b6b961d358b5c9fedbf2c60a",
+      "bytes": 523
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/imagegen.js",
+      "sha256": "c84f09a630d6fc2c050d1189dd7c70d5c14de934e4f24f6605608a0924a503d3",
+      "bytes": 17432
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/memory-core-adapter.js",
+      "sha256": "02679be79974378c11de1ccc5899734e5d035dee2457d669d947c5871d841c28",
+      "bytes": 43377
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/memory-core-client.js",
+      "sha256": "ec5eed0e104e49b075336e87e8310ceb3a5474179eb4abfea2becaf28df72317",
+      "bytes": 15547
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/memory-line.js",
+      "sha256": "1fde6f5acfc06f274a13d6a83e06bb0a1bdc3a80c5cac4bbdad2d2995d46bc9e",
+      "bytes": 797
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/nudge-intent.js",
+      "sha256": "d3ea46a6bf47fc04a3a025590a5450f27dec3cbd7271b0307ab5bb7b98f0873f",
+      "bytes": 2784
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/offline/file-lock.mjs",
+      "sha256": "1cf6980b9f402add3dc5c4ac834d47f16ab77a7cbf5cfb2f05b2185e7edbea0f",
+      "bytes": 1517
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/offline/offline-continuity.mjs",
+      "sha256": "e05548276e7bb0d885d2716b59f0c93e832cec17a13f519c8b9c070f86f56539",
+      "bytes": 18703
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/offline/outbox.mjs",
+      "sha256": "c2576473dd15a3a2c3a4b2d15b24336e19417395e8c9bedf018c8af021e3d805",
+      "bytes": 16762
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/offline/resilient-client.mjs",
+      "sha256": "00654911da7255401e43c9278fd70d9fabcbdb890e3cd606911b87892a195f12",
+      "bytes": 42190
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/paintings.js",
+      "sha256": "7dbc1220edd7eee56c8d306839ee0f2eecbe69275d225fe075e98ec1a4957f1c",
+      "bytes": 7484
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/qq-profile.js",
+      "sha256": "7470ecaf3024455578d2c6f8878e651424d3c68307175b2dcfeb7095ccd34d53",
+      "bytes": 6999
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/qzone-audience.js",
+      "sha256": "687ae93ea229d2f460e1e37f81b78224791fe90a42e78d8a0784cce01af06b76",
+      "bytes": 2668
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/qzone-social.js",
+      "sha256": "e947453977eaa60b6a9e52649794a1eb1721946518eedb1aa3447f5db495262e",
+      "bytes": 12137
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/qzone.js",
+      "sha256": "77d9c8785cd1af1aa7a8e94499410d5881d1896efcc7eb627ef73f26c8252451",
+      "bytes": 15195
+    },
+    {
+      "path": "dsh-aurabot-qq/src/features/stickers.js",
+      "sha256": "3cc24fe708d3dfabe25d13e5cfaa6c48dc5700066069c6f80aa7faaa92efa996",
+      "bytes": 14676
+    },
+    {
+      "path": "dsh-aurabot-qq/src/heybox/api.js",
+      "sha256": "41309d246cbd0fbce0162e981f4ec767a36d1259774aa12a7fa315c675226e32",
+      "bytes": 10055
+    },
+    {
+      "path": "dsh-aurabot-qq/src/heybox/site.js",
+      "sha256": "47fa3184ad5bcbeacd0a3e36835816e97d765c732078854fcb7835fc7c44fc79",
+      "bytes": 28770
+    },
+    {
+      "path": "dsh-aurabot-qq/src/heybox/styles.js",
+      "sha256": "ef8b50e93bbf85db5a5973a38e10c6e25db02a9bb278e35357f7ca8cd62b6175",
+      "bytes": 3924
+    },
+    {
+      "path": "dsh-aurabot-qq/src/host.js",
+      "sha256": "a366fe500fac63e536b0f0bfe65bab14bd05c6b426f08403b7470ebaf6426d82",
+      "bytes": 69838
+    },
+    {
+      "path": "dsh-aurabot-qq/src/identity-scope.js",
+      "sha256": "2fbfb7a89f98af3e955b42cc2e4b4c706954ac6a56aee3670fc098ec40721b48",
+      "bytes": 2446
+    },
+    {
+      "path": "dsh-aurabot-qq/src/local/local.js",
+      "sha256": "88da51c8de7e742e73469c2fa7cf9b1d68517c006010d249ae6a1a6f2a495294",
+      "bytes": 5707
+    },
+    {
+      "path": "dsh-aurabot-qq/src/local/templates/asr.mjs",
+      "sha256": "0fbb83f3352089bb486ffb178e1881beea9706a3b81fd895b8acdffb13adde65",
+      "bytes": 1122
+    },
+    {
+      "path": "dsh-aurabot-qq/src/local/templates/image.mjs",
+      "sha256": "79fa970b5b8830cf628a1756a67b876b4c9f876b3166ac7f87df58f3a0e1b5ac",
+      "bytes": 1497
+    },
+    {
+      "path": "dsh-aurabot-qq/src/local/templates/README-鏈湴鎺ュ彛.md",
+      "sha256": "f4475bb9054ff63c0789d402c5b2a7d1301596eabca00d28b3dc788327fa37f4",
+      "bytes": 2584
+    },
+    {
+      "path": "dsh-aurabot-qq/src/local/templates/README-閺堫剙婀撮幒銉ュ經.md",
+      "sha256": "f4475bb9054ff63c0789d402c5b2a7d1301596eabca00d28b3dc788327fa37f4",
+      "bytes": 2584
+    },
+    {
+      "path": "dsh-aurabot-qq/src/local/templates/song-convert.mjs",
+      "sha256": "a9c39f4c1f67a8cf256ceb758ba4614bc2fb186bb0bae25f80a3d34acacd603f",
+      "bytes": 2328
+    },
+    {
+      "path": "dsh-aurabot-qq/src/local/templates/tts.mjs",
+      "sha256": "9fd437c45f8dcb5eb99cbc31848aa71b5878aa2105ecb06e44bc0a3e0bc9c90d",
+      "bytes": 1615
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/_template/index.mjs",
+      "sha256": "e68cd9c4a1147c1be9302b35706dab0ec18cc22ae47758d6c289c5b30abe8bc1",
+      "bytes": 2961
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/API.md",
+      "sha256": "cc2e1ccbd6dce0098555229060fb74da89dad45d0bf8d07ad6b3a8d15416a3fe",
+      "bytes": 25662
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/aurabot.d.ts",
+      "sha256": "7a3f4c0adf83f3f0698f318baaeb10786f25d2541a254f1b1f1f4292fec0061a",
+      "bytes": 9986
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/bili/index.js",
+      "sha256": "633582694734779307b616da01a2e9eec5c7b2f1c37c4a6937693502b8760fa3",
+      "bytes": 6875
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/contacts/index.js",
+      "sha256": "c3f4e3086cd643d1906d1755fc0e3f0204fb4c56e12530f0b5b6fb6ab6cbbbd8",
+      "bytes": 9805
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/diary/index.js",
+      "sha256": "e96234819ed7f4f4d1905d87fa33a4d6fee2d30120cc40804a9f8a7dd0269b7d",
+      "bytes": 4516
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/douyin/index.js",
+      "sha256": "d8c0a9294474bd099bd3fbf106734cef9504612202fde46571eb171b6eefe2e1",
+      "bytes": 6563
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/group-admin/index.js",
+      "sha256": "b45954f485fcaee09086bf1a18ea0857c7fe10146c839af6185b215d186c1072",
+      "bytes": 5185
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/heybox/index.js",
+      "sha256": "83c2b9cfba5513ac235972574d27e7791078d365e6bb9e7af69699751df534bd",
+      "bytes": 10515
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/imagegen/index.js",
+      "sha256": "b35a15e0fdda9ab33d57ea0e75e7d181c5a5b0b08175c4de782c256ed66a1243",
+      "bytes": 7947
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/index.js",
+      "sha256": "d23e5340e52f632898396ecec581de264d0e2699c04fdcc62894f0a336ce1763",
+      "bytes": 1041
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/memory/index.js",
+      "sha256": "6735291cfaf8f025298597181ab305682300aad5d003dc50fbe2e4d7473dab1b",
+      "bytes": 10501
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/mood/index.js",
+      "sha256": "8ea01a34a6da3cc7aebbe38c3ec438dd92871e8bdd95a5cd84bbb33c952b8bdc",
+      "bytes": 1943
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/pet/index.js",
+      "sha256": "afcff129c44541f91420166b5ce388f9d04de62f1621852a70a2e8405e295921",
+      "bytes": 74336
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/pet/pet-client/index.html",
+      "sha256": "398c5b5cd73eeacdb85814eec69574211499abfd2eb0e43a58bed8ae6cf5ac10",
+      "bytes": 17988
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/pet/pet-client/main.js",
+      "sha256": "4a2e7b8576845d023d7e413ba202635e4303f17e958ad13cc1937aab93774c83",
+      "bytes": 26019
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/pet/pet-client/packmeta.js",
+      "sha256": "7bfd9ab299d601d9f43566f92dac4080b7e1a598ec124d4a257c42feaa3d343f",
+      "bytes": 3812
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/pet/pet-client/physics.js",
+      "sha256": "6861c634e02cd537e00d1bfb9df813e707d4418ccceea9c05f3cb13552c97a13",
+      "bytes": 10206
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/pet/pet-client/preload.js",
+      "sha256": "71f783aaff936e22fcda764c80d30b27304e22ff02a63a5df2f6f8962df8a5a9",
+      "bytes": 1449
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/pet/pet-client/README.md",
+      "sha256": "b03a4c1f2dd627d01e90a37af901d45ed9360baa26dc200bf8f6a3f590652084",
+      "bytes": 2843
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/profile/index.js",
+      "sha256": "69ef791808186a4171e7b6ffb1d075f16dd95ed383f88afa4c77d4708a040b1b",
+      "bytes": 14355
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/purpose/index.js",
+      "sha256": "33321ab693590e5c70f9d3e37719222cc001b87d3ad8b83822c6a52553c6a001",
+      "bytes": 4397
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/qq-tools/index.js",
+      "sha256": "f37067490de5e2ef9845cf49d538d2f966f2f160bc6e7117048fac3c8ff3e1c8",
+      "bytes": 5597
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/qzone-social/index.js",
+      "sha256": "b007a971ae108f58ef048046e6ec00f27cd56cd8792feb71971fd589f45069d3",
+      "bytes": 828
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/song/index.js",
+      "sha256": "3b6a085e2c302f92a454cf0cbc1aa40692ab3556a67d52c01203cdf030f2d0d3",
+      "bytes": 4294
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/speakup/index.js",
+      "sha256": "10df98fa0e32fb382c5eefa68ad746c137dd55f3fa87da465aeb1932368ba0f9",
+      "bytes": 1424
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/stickers/index.js",
+      "sha256": "cdab1bac69258c323b4bd92122efbce3630c63f4c8798dc329fe30e8acb35127",
+      "bytes": 10661
+    },
+    {
+      "path": "dsh-aurabot-qq/src/modules/voice/index.js",
+      "sha256": "2bc0afce2cc1973db9ade939c43e9aaca933ff56504fa4a81687f336b4a59e37",
+      "bytes": 5801
+    },
+    {
+      "path": "dsh-aurabot-qq/src/onebot/client.js",
+      "sha256": "53a2fede54e4677e084a7addbc69088d0590d2765a1fe49aa44ac63ee0777c95",
+      "bytes": 8275
+    },
+    {
+      "path": "dsh-aurabot-qq/src/persona/personas.js",
+      "sha256": "6837eb1da48c9281312967eab426185f0f1edd46e330c0b8954ac364c79f0a93",
+      "bytes": 9969
+    },
+    {
+      "path": "dsh-aurabot-qq/src/persona/transient-bias.js",
+      "sha256": "8fe47cc1ad35ad6cdca7f888002ac274eb2701a1357b53c4dd82f3cd260622a9",
+      "bytes": 3500
+    },
+    {
+      "path": "dsh-aurabot-qq/src/purpose/engine.js",
+      "sha256": "8cbb55a412e84eddda33dea27a4cce024e741993fcdcb68493d88e0e2e9f3e32",
+      "bytes": 109329
+    },
+    {
+      "path": "dsh-aurabot-qq/src/purpose/module.js",
+      "sha256": "5115c5742b3fd1ec30a3b864c991bec57a87e778d8f29419f69f5a1a17738753",
+      "bytes": 23501
+    },
+    {
+      "path": "dsh-aurabot-qq/src/security/agent-security-gateway.js",
+      "sha256": "f9192b205f2fa8e4e78b6ae57e72c165e026f82761e37f51063d636cc5ac08b4",
+      "bytes": 15669
+    },
+    {
+      "path": "dsh-aurabot-qq/src/security/core-integrity.js",
+      "sha256": "23c73d6bd4faaecf1bbb0909ec96e68497518ac009b5e6f2c1e85f50ba3d6eda",
+      "bytes": 6722
+    },
+    {
+      "path": "dsh-aurabot-qq/src/security/danger.js",
+      "sha256": "9fb6fde4b0de14699b82e51ed598fd3ed5f61d24f3f69d632392091b2c22b4a1",
+      "bytes": 7958
+    },
+    {
+      "path": "dsh-aurabot-qq/src/security/llm-circuit-breakers.js",
+      "sha256": "15215f3e0032cfa569187cc2148dd6308e2d923724a249c80c52e486164fc3ae",
+      "bytes": 52723
+    },
+    {
+      "path": "dsh-aurabot-qq/src/snowluma/manager.js",
+      "sha256": "bd4d7d4f7f628ed77a3dff29225e5f5d209edea6c2cf8953cead315e25d90134",
+      "bytes": 23500
+    },
+    {
+      "path": "dsh-aurabot-qq/src/song/fetch_file.py",
+      "sha256": "d8668eb6cb533c83dbc8ecd7a97a1ca3de25ab8defd30094cb5d7d49f04318a9",
+      "bytes": 4379
+    },
+    {
+      "path": "dsh-aurabot-qq/src/song/netease.js",
+      "sha256": "caefd3b4d8a7527964e1e78a119c5658e07dd193863be4a165070133b795d317",
+      "bytes": 4204
+    },
+    {
+      "path": "dsh-aurabot-qq/src/song/separator/model_bs_roformer_ep_317_sdr_12.9755.yaml",
+      "sha256": "426165c5e832527a9c203d68cd22465f179f23e9dc02ef202123f24ded66b1e2",
+      "bytes": 2405
+    },
+    {
+      "path": "dsh-aurabot-qq/src/song/studio.js",
+      "sha256": "1d93c9755f814fc97996530e448d24255ac03c7294b6c9a9d98bdcf8b35f2548",
+      "bytes": 48348
+    },
+    {
+      "path": "dsh-aurabot-qq/src/song/zip.js",
+      "sha256": "7c53896c04b497dacd274ddcf2addbb1fc039e45274c2474bd04a10186b58403",
+      "bytes": 2369
+    },
+    {
+      "path": "dsh-aurabot-qq/src/tools/tools.js",
+      "sha256": "30567dfef5de05f42261d02fc695cf8582ab674c50ef355630004958f7ae1dbe",
+      "bytes": 1846
+    },
+    {
+      "path": "dsh-aurabot-qq/src/voice/rvc.js",
+      "sha256": "48e2e23b6dc7c891147f9e20d0e4e5e645cf2e42b2c1febc0623b51da79e01d7",
+      "bytes": 1685
+    },
+    {
+      "path": "dsh-aurabot-qq/src/voice/tts.js",
+      "sha256": "08d4d9f7aecbdb7ebc78e463d015aca06de019f01625983d1ceca79da01cf30a",
+      "bytes": 13443
+    },
+    {
+      "path": "dsh-aurabot-qq/src/voice/wav.js",
+      "sha256": "8649b89d62e16b0ba00e52c5accf07db85fff79094b6b59de0ab3ee7a4ebb66e",
+      "bytes": 2474
+    },
+    {
+      "path": "dsh-aurabot-qq/test/fixtures/m1-007-retry-child.mjs",
+      "sha256": "d06efa0a70196a6afff30f99fed5a82c39ccaf8d13a6d3c21a48fc46262f8527",
+      "bytes": 1744
+    },
+    {
+      "path": "dsh-aurabot-qq/test/fixtures/outbox-concurrency-child.mjs",
+      "sha256": "5942d55fc2294544086123cd3383f3f3b5fbc6c1e4f62e97719934445a88a5d6",
+      "bytes": 763
+    },
+    {
+      "path": "dsh-aurabot-qq/test/fixtures/rev312-staging-persona.md",
+      "sha256": "428f33c51fec9cedc44c1a8b3367ef3663112c8a5d05dfdcb07df68b7b6616f6",
+      "bytes": 1071
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-behavior-and-conflict.mjs",
+      "sha256": "87c72b8f74525e4027bee10fbef146ce5e677f3fd35540b5650ae14a0e802403",
+      "bytes": 13223
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-budget-alert-governance-001.mjs",
+      "sha256": "47b57f2c19324b0f0e39e297098aca5ee6163247b0f6e36394cc77955b0d955b",
+      "bytes": 15144
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-canary-gate-fix.mjs",
+      "sha256": "c5fdcda8da4f5647c4f034a85bf524032696d32cd43369436eb7fdbb2247dc78",
+      "bytes": 8025
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-capability-restore.mjs",
+      "sha256": "541a6cc882243b4c11c9e4831962bb340de7ce8a92dc02816a054e7e0c34b724",
+      "bytes": 11980
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-circuit-redesign-002.mjs",
+      "sha256": "8d3625907e4c256d0b845d014995877f4c982a30f2d32caeb187d5c94f65e90a",
+      "bytes": 9388
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-clock.mjs",
+      "sha256": "5cdf5df357f6d470085c43c52615cbbf71ca8fcfacdaf206e8d324c20127e01d",
+      "bytes": 804
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-compaction-e2e-dsh.mjs",
+      "sha256": "3bff322d128f347412b0937798927de086d4b961a76d0a921d2770a3b3e26223",
+      "bytes": 25967
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-consolidation-26-scenarios.mjs",
+      "sha256": "f2670d9b96db0d831be67e0dfccc5c25c10f91ffde806f64303914b84b443251",
+      "bytes": 19942
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-external-runtime-preflight.mjs",
+      "sha256": "17ef5dd0716da3624ace695b1c5b23f7685d7820ef777d1aa8f1772eb8a1397b",
+      "bytes": 13056
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-forget-barrier-concurrency.mjs",
+      "sha256": "8b1e2eceab70172b474d8d8bfd901c25199b3071ebcfb2f6fc7e3363bccf734b",
+      "bytes": 6490
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-identity-assembly.mjs",
+      "sha256": "468176c1238c75b99026553dcce3ccf9a897607ed164c776d4c7e759f2919c0c",
+      "bytes": 9020
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-inbound-continuity-002.mjs",
+      "sha256": "0befea0f0d676b629ef15f821c46a472fd38d659946c3776c6954e219ea1a4c0",
+      "bytes": 15544
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-llm-circuit-breakers.mjs",
+      "sha256": "4fea7098a64b95ffc4f52ba09139dc5767b77d100a58dd47becc7e353281cd33",
+      "bytes": 46293
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-m1-005-identity-bias.mjs",
+      "sha256": "4ea7b3a46f7dd9696cbcf4a5e702d677d0faf3a3ddb02f0472f567c4670b15a2",
+      "bytes": 5698
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-m1-006-forget-retry.mjs",
+      "sha256": "9902d800cdf915d36de61e63fab9b20fd7a63144e8b00e5fc4c440e83713dc81",
+      "bytes": 23144
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-m1-007-command-entry.mjs",
+      "sha256": "a36b5492755f11763c41334c822c16a53af2035adff7ef6a2ea9a1935016b63c",
+      "bytes": 19116
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-m1-007-forget-retry-e2e.mjs",
+      "sha256": "42561b0b16f61c069236065aa916c894ba7f6a2ce13375c0fb69fe1d8735b3ba",
+      "bytes": 11365
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-m1-private-continuity.mjs",
+      "sha256": "b429cc13e2b08d372c9c8e1de10e548bb6bdf1f7e4469a20071f216ffb8d1645",
+      "bytes": 5540
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-outbox-concurrency.mjs",
+      "sha256": "fb5c3e889372ce23bc6d30f62ddc39b8b6cf6492450e164a39688127a7e897a5",
+      "bytes": 5954
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-outbox-file-lock.mjs",
+      "sha256": "5b07743eed32f9718b7c781ef53f6665fd25746b35a3a42a954d95ebe03bbcd0",
+      "bytes": 2537
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-p1-a-b-closeout.mjs",
+      "sha256": "bea1d810c2a20408d9303b8a708900dedc29f67bc1babcd9d7e7957866b46fad",
+      "bytes": 8469
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-privacy-identity-offline-001.mjs",
+      "sha256": "d15624d930d9b4eeb0d258e673856823e6accf07859b6522ab829cc3ead8eae9",
+      "bytes": 14148
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-prompt-refactor-rev2.mjs",
+      "sha256": "49f40b9e467c38eef7cb62d7754844e4726f008e68d38fddf0d1012d7159701d",
+      "bytes": 12367
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-protected-credentials.mjs",
+      "sha256": "c97c4471c3ef40aa5bdd7fb2428bb3db04c04ab60e68e31e7a217f6bb05f21c0",
+      "bytes": 3191
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-rev312-forget-persist-faults.mjs",
+      "sha256": "2fc8a6383404589cde42b45869b5fe45b678f12a51d387fc004cb5e52b033dda",
+      "bytes": 20256
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-rev312-forget-single-client.mjs",
+      "sha256": "ab6c41fe89661883b425e425a15aac4d1894c38075e48e88899bde7f3036b81d",
+      "bytes": 46886
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-rev312-private-lkg-gate.mjs",
+      "sha256": "de9076448d17d9bdbc58dc864ff4356cafa1b97a4a59b75cb9e897d5921b2d95",
+      "bytes": 8933
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-runtime-fix-001.mjs",
+      "sha256": "0da48608a8fbc340cbed86178243e0c369e921e832f7a00284c57ba9c0d0a6f1",
+      "bytes": 11862
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-steer-voice-continuity-001.mjs",
+      "sha256": "bc1451ebfd980521f95e80670ebd3c130c46ac696a3caa9e88dbb8b8f152f4ed",
+      "bytes": 14125
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-targeted-optimizations.mjs",
+      "sha256": "b718d5cbb37df204f108bbcb981e208d73eb89e0a1c478cfa7d99b3ff5086358",
+      "bytes": 14403
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-ui-only-profile.mjs",
+      "sha256": "9e3992835043933836ae17ba51845afa5752a587451688a4f1011363a9e8bbbc",
+      "bytes": 10344
+    },
+    {
+      "path": "dsh-aurabot-qq/test/test-workspace-guard.mjs",
+      "sha256": "5cd4b102c19937227cb14356d890a526d1a4045874c7be4589f7bf203dbf49ae",
+      "bytes": 10820
+    },
+    {
+      "path": "Manifests/authority-2026-11-27/AURABOT-AUTHORITY-MANIFEST.capability-restore-001.json",
+      "sha256": "a959882b6465132368ecf0d2903024f54bd33ec973a125188138cedd3c202c27",
+      "bytes": 14245
+    },
+    {
+      "path": "Manifests/authority-2026-11-27/AURABOT-AUTHORITY-MANIFEST.compaction-rootcause-001.json",
+      "sha256": "c8b706819678206ed8da891b45d3c8a398c468bc5d9fab29d2f337372abc7670",
+      "bytes": 6673
+    },
+    {
+      "path": "memory-core-r3/.gitattributes",
+      "sha256": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+      "bytes": 19
+    },
+    {
+      "path": "memory-core-r3/.gitignore",
+      "sha256": "30d2e459253001643ed0c0a7f374fa92806c06e3addc1c52f5a8df0a8677bdbd",
+      "bytes": 97
+    },
+    {
+      "path": "memory-core-r3/config/dev.json.example",
+      "sha256": "21f5f74c67d620a66bead734834774b38dea610c0689b84ee5796355e0ef39c1",
+      "bytes": 1206
+    },
+    {
+      "path": "memory-core-r3/DEPLOYMENT-AND-ROLLBACK-MANUAL.md",
+      "sha256": "c9d2943f57edc06b9689103edc57b60ec88703a975d32a1a00353faad25653c6",
+      "bytes": 9718
+    },
+    {
+      "path": "memory-core-r3/docs/OFFLINE-ROLLBACK-RECOVERY.md",
+      "sha256": "945b743f4c523576f79d3f05f91fbe45293f7e09fa6ed959802c50d932c4a82f",
+      "bytes": 3745
+    },
+    {
+      "path": "memory-core-r3/FILE-SOURCE-MAPPING.md",
+      "sha256": "a019c3d8a96e13e1fde7cf5bca8f2fcbbe2f0e36bd693d6510ac053a9b16a08a",
+      "bytes": 9874
+    },
+    {
+      "path": "memory-core-r3/fixtures/chatlog-archive/README.txt",
+      "sha256": "6dd87eab0fc2d0346ea9f7c8361f1c5e06b6b0658a3795b45c9a660ea6ba3fba",
+      "bytes": 100
+    },
+    {
+      "path": "memory-core-r3/fixtures/chatlog/README.txt",
+      "sha256": "b4be924e545e191093ae66b2008808672790348415300b180bddaea750e3e507",
+      "bytes": 100
+    },
+    {
+      "path": "memory-core-r3/fixtures/memories.json",
+      "sha256": "43dbe89759a2a803cd9a8815c8d28178462a7723c74550550b6fd0d09706dc98",
+      "bytes": 229
+    },
+    {
+      "path": "memory-core-r3/mcore-tests/helpers.mjs",
+      "sha256": "1afabd8e017adfc3b02708962b9fbf228689a8f23f3b61a580ee09fc39eeab32",
+      "bytes": 3066
+    },
+    {
+      "path": "memory-core-r3/mcore-tests/test-auto-mem-003-value-guard.mjs",
+      "sha256": "436bb1a691b4320c2b53292cced731dc2a9313de8692ede3dfcbad09c672fc9c",
+      "bytes": 42612
+    },
+    {
+      "path": "memory-core-r3/mcore-tests/test-chinese-search.mjs",
+      "sha256": "b5df87de22f06696c7a8103f2817536f408ba0b0a2d6f417c3989537b1c02836",
+      "bytes": 3452
+    },
+    {
+      "path": "memory-core-r3/mcore-tests/test-privacy.mjs",
+      "sha256": "5a6b5bda69dafe92cdf666ecdc3237d0fb13b4fe39ecfeb0f8df419a428a5b13",
+      "bytes": 12940
+    },
+    {
+      "path": "memory-core-r3/package.json",
+      "sha256": "8fd6271ae87d40ae13e4dc13873b7e6c0a2f6db2da4de3f6c14537a594702cde",
+      "bytes": 1012
+    },
+    {
+      "path": "memory-core-r3/scripts/apply-production-config-patch.ps1",
+      "sha256": "aa7de784e5a6cf23850f19f1393bbb605d166677b172eebcd6411272a5032440",
+      "bytes": 3021
+    },
+    {
+      "path": "memory-core-r3/scripts/apply-production-identity-patch.ps1",
+      "sha256": "504fb20e7dfcd38546cf861129dc91237075388712e246a26f4855b9e1374d8f",
+      "bytes": 3006
+    },
+    {
+      "path": "memory-core-r3/scripts/verify-isolated-production-portable.mjs",
+      "sha256": "b79f0e76facc2228b5560aaf20185de0ddd9fed69a010cc3cd599a3785aecf00",
+      "bytes": 3566
+    },
+    {
+      "path": "memory-core-r3/src/api.js",
+      "sha256": "ab7461a162cc79db0c1ee11313598f1880c8d3b40f5d11c03ca4ae3bdeed131e",
+      "bytes": 24932
+    },
+    {
+      "path": "memory-core-r3/src/backfill-legacy-evidence.mjs",
+      "sha256": "64c504560021d8024b3d2588eb9cdc3e49c9cca2ce9dd476bf7648b147dc16e4",
+      "bytes": 4460
+    },
+    {
+      "path": "memory-core-r3/src/backup-v2.js",
+      "sha256": "7c78e6dc3de2e78119c46c8f4935a13b7ca682ceeb9a507644a8853142f077c9",
+      "bytes": 15299
+    },
+    {
+      "path": "memory-core-r3/src/backup.js",
+      "sha256": "7e842ce5afff2ff6924e16eee210ebb5f2720fe2a442fe10c1005f48a4618dc6",
+      "bytes": 5893
+    },
+    {
+      "path": "memory-core-r3/src/config.js",
+      "sha256": "aa9e50f46c038ad930462ce72e6f37c5f1a0af9fd201a9daa69208f75dc0a21c",
+      "bytes": 2905
+    },
+    {
+      "path": "memory-core-r3/src/continuity.js",
+      "sha256": "4098e31b8c8c6d3cc9a6eb45960335bede547a2fcd1159c0f681ca75ff68936b",
+      "bytes": 22941
+    },
+    {
+      "path": "memory-core-r3/src/db-preflight.js",
+      "sha256": "4e3a03e0856817695132224ce0a10780fe280e97ddaa66d07cac57f3a2f5fa66",
+      "bytes": 11466
+    },
+    {
+      "path": "memory-core-r3/src/db.js",
+      "sha256": "80547f004bbb1223e7de688ba2de013d7dfd0297921679ca0e3d5097ced4292e",
+      "bytes": 19742
+    },
+    {
+      "path": "memory-core-r3/src/dual-track.js",
+      "sha256": "95b9b6c5c5b24c9424ebf868d44f60f4c6e670a735fa593becd88848b19cf8f8",
+      "bytes": 49695
+    },
+    {
+      "path": "memory-core-r3/src/endocrine.js",
+      "sha256": "87ed6f204106a8da24f13d0328fc130bb64cdab3861558ce601b43350d611cdd",
+      "bytes": 9307
+    },
+    {
+      "path": "memory-core-r3/src/evidence-id.js",
+      "sha256": "852619a4328e0784169639e07327d9abc6e5c840844445bdfd04f5b4521c7736",
+      "bytes": 546
+    },
+    {
+      "path": "memory-core-r3/src/export-legacy.mjs",
+      "sha256": "290241f7746c53ade98e4dc3a63b380067c6b5592a5af5c675b78c5bfd55a290",
+      "bytes": 5056
+    },
+    {
+      "path": "memory-core-r3/src/extract-worker.mjs",
+      "sha256": "a0c779cf49f581cd551387c5596ac95afc432c0509c89b864097d89a2a315b1a",
+      "bytes": 10712
+    },
+    {
+      "path": "memory-core-r3/src/extract.js",
+      "sha256": "4a12d57006c4157d39997eab1df329c01e924e595590ef80884dc1a87f1e77bb",
+      "bytes": 8491
+    },
+    {
+      "path": "memory-core-r3/src/gates.js",
+      "sha256": "bc93b98c255079b60d66672f937c016b18d839d7cfc017c6b0940221a78b2abf",
+      "bytes": 8589
+    },
+    {
+      "path": "memory-core-r3/src/identity-assembly.js",
+      "sha256": "d7f5d09da3b83615b04582b62a61c4a0c7a192646502b9caec7a45036513ce3d",
+      "bytes": 6906
+    },
+    {
+      "path": "memory-core-r3/src/identity.js",
+      "sha256": "fc6409974e80989c8dcc46e4a450ce877d64db263a596697641a5a6fc2642b22",
+      "bytes": 4319
+    },
+    {
+      "path": "memory-core-r3/src/init-db.js",
+      "sha256": "dc4faf344261d43d951e7d14098c81ae839c5c7ede9ab747dfc88f5a924856c9",
+      "bytes": 1955
+    },
+    {
+      "path": "memory-core-r3/src/inquiry.js",
+      "sha256": "addde502f0353ff3f6ce8e9fd25cb45d0bc1b6aafa74bd0bb8f9122b5a0fc7ca",
+      "bytes": 4721
+    },
+    {
+      "path": "memory-core-r3/src/instance-lock.js",
+      "sha256": "e9bd759a6da6f1189c1200a92240385b05d730886b6d7f24a9f42ec3c08af362",
+      "bytes": 1002
+    },
+    {
+      "path": "memory-core-r3/src/lifecycle.js",
+      "sha256": "8955a10731f42b3ed8e52ed54b70093d6c5ff964e552f3a35da64db05191cefa",
+      "bytes": 11275
+    },
+    {
+      "path": "memory-core-r3/src/llm.js",
+      "sha256": "31001ebe8b3155a6ff0d9189c9f32b534e86309bc9c0186bf58ff94063640199",
+      "bytes": 2391
+    },
+    {
+      "path": "memory-core-r3/src/m4-snapshot.mjs",
+      "sha256": "7300e8136f8edf3e518b3c058720af2cf9373eeca3a63bea25165352b003f005",
+      "bytes": 3575
+    },
+    {
+      "path": "memory-core-r3/src/main.js",
+      "sha256": "e83b079bfae7ac72f44befbc1bc72237685083655115220902d98bf21ea8137a",
+      "bytes": 3332
+    },
+    {
+      "path": "memory-core-r3/src/migrate.js",
+      "sha256": "abc9974b5c4b8aa3aa41f955510f3902231064e1c87302735bf5bff65a4b8ef3",
+      "bytes": 9411
+    },
+    {
+      "path": "memory-core-r3/src/migration-v2.js",
+      "sha256": "6dbbe2158c4ebfa630f35ebb3db367f0f68d208e9b9cab6aabdefb1f07f16455",
+      "bytes": 19228
+    },
+    {
+      "path": "memory-core-r3/src/natural-correct.js",
+      "sha256": "f8a684edddd18baefc34f8f64af4bef54ca3ee21fb6a7f2e314ca382d122f006",
+      "bytes": 13980
+    },
+    {
+      "path": "memory-core-r3/src/pending-delete.js",
+      "sha256": "1c717cb73f941800a9ba3486141d3798d7789a1e8e7bcc5f5702b43c8ba1932b",
+      "bytes": 22091
+    },
+    {
+      "path": "memory-core-r3/src/plugin-adapter/memory-core-adapter.js",
+      "sha256": "a7a3f9c5f9616ef0a4924f46c320121465c116d2718d2db7b802bc06ebf8f071",
+      "bytes": 25481
+    },
+    {
+      "path": "memory-core-r3/src/plugin-adapter/memory-core-client.js",
+      "sha256": "d46be080e8e2a0107a47b6b3ef977c77df13136fd010bfe026f5a3312aeb4c6d",
+      "bytes": 11393
+    },
+    {
+      "path": "memory-core-r3/src/policy.js",
+      "sha256": "4ca925cc5068698ba9741a21881e9e6a70e203757a8a1856ec56954a77a25811",
+      "bytes": 28827
+    },
+    {
+      "path": "memory-core-r3/src/portable-audit.js",
+      "sha256": "d4eb22eecdbeec78d29420b73d83fb31f14cc0d9898282c177b910768d88c34c",
+      "bytes": 6515
+    },
+    {
+      "path": "memory-core-r3/src/portable-export.js",
+      "sha256": "cf22c7c7f1d1df48a28eba266f0a0d0c27626c568c261030303690f4504620df",
+      "bytes": 12061
+    },
+    {
+      "path": "memory-core-r3/src/portable-restore.js",
+      "sha256": "4b9834757f2b78697e38e44f4f86f9a80a7182700a8bbda1faa1899917b2653d",
+      "bytes": 8929
+    },
+    {
+      "path": "memory-core-r3/src/portable-sync.js",
+      "sha256": "19cd976bbc9274f4e44dd3c6008eba032c75ef73e25580678dcdab955e1a1b11",
+      "bytes": 3525
+    },
+    {
+      "path": "memory-core-r3/src/portable-verify.js",
+      "sha256": "5e6dd472335e83a4d672da8bd59cea64586319b79b81027ef4d32e92b93a105d",
+      "bytes": 5752
+    },
+    {
+      "path": "memory-core-r3/src/reflection.js",
+      "sha256": "b5f673659bc8606f6bd67ae42fe2f8326b1eda1f5711f80e7bc31ab0120f7d79",
+      "bytes": 45498
+    },
+    {
+      "path": "memory-core-r3/src/runtime-config.js",
+      "sha256": "a09c8a59cc45f28e96088ee6a8cdd8855c0bb53263d463d4498c7289cd6a68b0",
+      "bytes": 1541
+    },
+    {
+      "path": "memory-core-r3/src/runtime-safety.js",
+      "sha256": "e9e4f5e9afd33e27e271d70cf86af985aff4615a06a07e3d14a62c9f77096f4c",
+      "bytes": 8155
+    },
+    {
+      "path": "memory-core-r3/src/search.js",
+      "sha256": "1a5ceccd946b92571e78794aaa8077d9b6a2779a7f48a6ebdb8f075a5f752e8f",
+      "bytes": 13532
+    },
+    {
+      "path": "memory-core-r3/src/shadow.js",
+      "sha256": "3a17ef65cbb5ee548c7722d069374fab8f527c29b6c393ddaee2f331848de353",
+      "bytes": 5438
+    },
+    {
+      "path": "memory-core-r3/src/slot.js",
+      "sha256": "346307fc0f944245b6c4850c93ef75bd6d9145cf53ff152260af9ce11a9f3a14",
+      "bytes": 7174
+    },
+    {
+      "path": "memory-core-r3/src/store.js",
+      "sha256": "bffd03da1dd153f5f4259b6f2ca61dd2adf0f7d2c8c4d636e8633774cb1ca151",
+      "bytes": 100197
+    },
+    {
+      "path": "memory-core-r3/src/sync-ledger.js",
+      "sha256": "e06a0f437256cc0ea827f36cea6fafa93494135d80aa189e3ca05ff5bf68c9a8",
+      "bytes": 29355
+    },
+    {
+      "path": "memory-core-r3/src/sync-prod.mjs",
+      "sha256": "ad66e5d9cb054e9758207a68eb986f212b832c954b37527125bcf6fdd580bac0",
+      "bytes": 12761
+    },
+    {
+      "path": "memory-core-r3/src/token-budget.js",
+      "sha256": "b12b820221f38d6128a4700c5ab83720276e1b4354f5c30fd08026298e009520",
+      "bytes": 11726
+    },
+    {
+      "path": "memory-core-r3/src/traits.js",
+      "sha256": "635841dc7decf2ce8f1e0c5665df16b61afa4f603bcfb942d67f29d597454ed2",
+      "bytes": 16052
+    },
+    {
+      "path": "memory-core-r3/src/value-guard.js",
+      "sha256": "f75bcd50b9349beb5989524a1a5d98f11c8ae733aafd14344d7e8bf7c5757f33",
+      "bytes": 31942
+    },
+    {
+      "path": "memory-core-r3/test-privacy-remediation.mjs",
+      "sha256": "a392dc27b1db2c66d3a87e92e3a165a8c6e30e346e19746c9dff0919fb02cb55",
+      "bytes": 17870
+    },
+    {
+      "path": "memory-core-r3/tests/archive/b4-a-remediation.test.mjs",
+      "sha256": "6ebe2f062640cf63fc78ac94160b8057073dc79cd2905c20b5cab3fe659aa034",
+      "bytes": 4996
+    },
+    {
+      "path": "memory-core-r3/tests/archive/b4-b-closed-loop.test.mjs",
+      "sha256": "4653d660f5660148273953a697e27dbc07e5388f5d12a3aee0008a8d035f7e16",
+      "bytes": 9950
+    },
+    {
+      "path": "memory-core-r3/tests/archive/b4-c-forget-contract.test.mjs",
+      "sha256": "839af5cabaa338ead8b80cd0ce98cca0f7ef9b044292014070dd353076a2ecb6",
+      "bytes": 9034
+    },
+    {
+      "path": "memory-core-r3/tests/archive/b4-e2e-integration.test.mjs",
+      "sha256": "1bf3411d165daa884f063b6f73ffbf73eaaaf3e06477685fbc6560c8628de178",
+      "bytes": 15991
+    },
+    {
+      "path": "memory-core-r3/tests/archive/reproduce-p1-1.mjs",
+      "sha256": "0a457f0cca14c474ff3f42546ea6bc8974c848322afe669ad78eededf366d730",
+      "bytes": 1837
+    },
+    {
+      "path": "memory-core-r3/tests/reflection-test-helpers.mjs",
+      "sha256": "ce6f31c58ddb48c1654c3799706dae652fbbfc4ae8adf9d3f9461f266652be09",
+      "bytes": 4867
+    },
+    {
+      "path": "memory-core-r3/tests/run-all.mjs",
+      "sha256": "b9a2df31e6cad3782740822cd2685e2426f57223d9a13f053b5326e8466916a5",
+      "bytes": 10424
+    },
+    {
+      "path": "memory-core-r3/tests/test-continuity-autocognition.mjs",
+      "sha256": "6f364b662c7b8fcbc5f0d9b4f4ec17690f099686677398ec48e810224b9d6cb9",
+      "bytes": 15396
+    },
+    {
+      "path": "memory-core-r3/tests/test-core-failclosed-review.mjs",
+      "sha256": "acb279a89a7a6d1bc19253b7080527ad87c969c6f22b2d7b7e7031740c153c02",
+      "bytes": 7050
+    },
+    {
+      "path": "memory-core-r3/tests/test-db-failclosed-startup.mjs",
+      "sha256": "26bcde960e3265bff8c3c9575c2d1e3922eff745eeed0822fec470b94a85c0da",
+      "bytes": 25705
+    },
+    {
+      "path": "memory-core-r3/tests/test-f02-f06-closeout.mjs",
+      "sha256": "46fa0f171544c06733e0e029befec92d49e1fa734be6b87a4c084d911d88d904",
+      "bytes": 9396
+    },
+    {
+      "path": "memory-core-r3/tests/test-f04-evidence-provenance.mjs",
+      "sha256": "5a673588598b7c47e426a27de01df5f4213ffd06ad612cd5d6a7a5329ccc05ed",
+      "bytes": 8071
+    },
+    {
+      "path": "memory-core-r3/tests/test-f06-identity-cold-start.mjs",
+      "sha256": "fd3c876886a49ef48756a8cab8872f7d3cb477b004d5013ebd048cdb5338f0e3",
+      "bytes": 6706
+    },
+    {
+      "path": "memory-core-r3/tests/test-groupchat-dualtrack.mjs",
+      "sha256": "2dcccddfcbcc471c43b61810a2b46373ab413ee23a4a80f923e67491c8aef4d7",
+      "bytes": 23934
+    },
+    {
+      "path": "memory-core-r3/tests/test-natural-correction-http.mjs",
+      "sha256": "53df3f7df128358159aa78fef282b66842e7b152b51b16a950de8b9a830dc31f",
+      "bytes": 21074
+    },
+    {
+      "path": "memory-core-r3/tests/test-p0-migration-integrity.mjs",
+      "sha256": "d234fac60db519b83fb3661b20059e27bdb8965655affc231851228dd3ce55e6",
+      "bytes": 21246
+    },
+    {
+      "path": "memory-core-r3/tests/test-plugin-chain.mjs",
+      "sha256": "16fa20b5dd924c0b53d04f7450dec2e99787761938437769b1542d80167b48be",
+      "bytes": 13836
+    },
+    {
+      "path": "memory-core-r3/tests/test-privacy-r1-r10.mjs",
+      "sha256": "7768dc923d898648a18ffadab5dfacebbd445cb7fb04e00a2f8b63db480afaa0",
+      "bytes": 45643
+    },
+    {
+      "path": "memory-core-r3/tests/test-reflection-cursor-retry.mjs",
+      "sha256": "5f6c4b8683ba2901f99df9cbfce105270a3ae1a390b68fa22a6ffafd7b656f6e",
+      "bytes": 12270
+    },
+    {
+      "path": "memory-core-r3/tests/test-reflection-l3-admission-001.mjs",
+      "sha256": "1cc2e66e4adc5dcdd4048578e71843f8c112230a9e3b6ccb887914b4e476797a",
+      "bytes": 7667
+    },
+    {
+      "path": "memory-core-r3/tests/test-reflection-poison-batch-001.mjs",
+      "sha256": "ce526f71c18f6d9fca645aa6432771b3f2a478d5564c8e59c900b17745ea5af8",
+      "bytes": 6392
+    },
+    {
+      "path": "memory-core-r3/tests/test-reflection-tx-atomicity-001.mjs",
+      "sha256": "3ee276e754089e5dabbb5c850e2bb15bc96f6bd0a2d2bb53ee4a6e9862205cf1",
+      "bytes": 10877
+    },
+    {
+      "path": "memory-core-r3/tests/test-rev312-pending-delete-sync.mjs",
+      "sha256": "ab0aebf03dab82a9107320fd408c97bf8bbf903aed7c06e06ecff2c534283b14",
+      "bytes": 32504
+    },
+    {
+      "path": "memory-core-r3/tests/test-rev312-reflection-concurrency.mjs",
+      "sha256": "deb9c86a08d2edb406ecd37c0f08e9648484151d23b2e2a6fb3ecd40d9370f8a",
+      "bytes": 11635
+    },
+    {
+      "path": "memory-core-r3/tests/test-rev312-reflection-l3-evidence.mjs",
+      "sha256": "32c36983cfd3c1b743a2d96c22690101bcf4c047f00ec385324dfecb95f94927",
+      "bytes": 12407
+    },
+    {
+      "path": "memory-core-r3/tests/test-runtime-safety.mjs",
+      "sha256": "3a5f116afb67beb6a03bc3ce5b070b563b0d2f03fb06bf1d9f3418d117b9463b",
+      "bytes": 8778
+    },
+    {
+      "path": "README.md",
+      "sha256": "a3ea1db898c6e021c3986ccf3b3bfd2f44901ab2d2d3c730a51588179e94e8f8",
+      "bytes": 3070
+    },
+    {
+      "path": "Reports/AURABOT-CAPABILITY-RESTORE-CLOSEOUT-001-REPORT.md",
+      "sha256": "2f91d90dbdaa6e686c775325eadc4cf3c1501af2b3ef01d136331c207e327da9",
+      "bytes": 4406
+    },
+    {
+      "path": "Reports/AURABOT-COMPACTION-ROOTCAUSE-001-REPORT.md",
+      "sha256": "2ad36250bf924f08e54427bf244114426f4f5c5ee3ef3ce187286c64634009a3",
+      "bytes": 11632
+    },
+    {
+      "path": "Reports/AURABOT-DSH-UI-RECOVERY-001-R2-INDEPENDENT-REVIEW.md",
+      "sha256": "63fd6519d4b4109a8fb3d541248fa74a883834c9c26f44cfe46e4a9bdd4509d6",
+      "bytes": 13459
+    },
+    {
+      "path": "Reports/AURABOT-DSH-UI-RECOVERY-001-R2-REPORT.md",
+      "sha256": "34e74f01a5a37c1edcd5e610d5928390f1d62de9bedd4446b7bd0ca667b26d7a",
+      "bytes": 11010
+    },
+    {
+      "path": "Reports/AURABOT-DSH-UI-RECOVERY-001-R3-REPORT.md",
+      "sha256": "137c721d8bc55a3e1c6aadc34fd66c52e67b78a0b5b11fd6c05ab79e5bd03060",
+      "bytes": 14510
+    },
+    {
+      "path": "Reports/AURABOT-IMPLEMENTED-CAPABILITY-RESTORE-001-REPORT.md",
+      "sha256": "71baccab509d35c4b88799e9b429daa246734375ed5ccc0bdb8a10aae7a767b9",
+      "bytes": 6227
+    },
+    {
+      "path": "scripts/start-project.cmd",
+      "sha256": "d896d9d0e2dfd4434a7ae4d42a9f2d5f459f72b350e67a7a8267b83613e5d923",
+      "bytes": 434
+    },
+    {
+      "path": "scripts/verify-external-runtime.mjs",
+      "sha256": "8e3d735c1287f290aa9e3bb33b7eda3201012aadd91a9e2fc34562a1f52345c4",
+      "bytes": 799
+    },
+    {
+      "path": "start-project.cmd",
+      "sha256": "b22e547c85c6a09c6301bdee6997006acb9f4ed5520b5c077fadfc7be89d1af8",
+      "bytes": 428
+    }
+  ]
+}

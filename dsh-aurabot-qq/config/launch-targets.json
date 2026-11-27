@@ -1,0 +1,39 @@
+{
+  "schema": "aurabot.launch-targets.v1",
+  "note": "唯一正式启动目标登记。所有目标启动前必须先通过 verify-external-runtime 预检；requiresProductionAuthorization=true 的目标还需要环境变量 AURABOT_PRODUCTION_LAUNCH_AUTHORIZED=1 的显式人工授权。占位符：{ROOT}=DAFEIYU_ROOT，{DSH_CLI}/{SNOWLUMA_DIR}/{SNOWLUMA_NODE}=预检确认的绝对路径，{NODE}=当前 launcher 的 Node 可执行文件（不做 PATH 解析）。",
+  "targets": {
+    "dsh-web-dev": {
+      "description": "研发侧 DSH Web 启动入口：隔离 Home 与非生产端口，不触碰生产 Runtime",
+      "program": "{DSH_CLI}",
+      "programRunner": "{NODE}",
+      "args": ["--profile", "web", "--port", "43122", "--no-open"],
+      "cwd": "{ROOT}\\Runtime\\Dev-DSH",
+      "env": {
+        "DSH_HOME": "{ROOT}\\Runtime\\Dev-DSH\\dsh-home",
+        "AURABOT_WORKSPACE": "{ROOT}\\Runtime\\Dev-DSH\\qq-chats"
+      },
+      "ensureDirs": ["{ROOT}\\Runtime\\Dev-DSH", "{ROOT}\\Runtime\\Dev-DSH\\dsh-home", "{ROOT}\\Runtime\\Dev-DSH\\qq-chats"],
+      "requiresProductionAuthorization": false
+    },
+    "dsh-web-prod": {
+      "description": "生产 DSH Web 入口（与现役 wrapper 相同参数）。待授权：生产 wrapper 本身尚未接入预检",
+      "program": "{DSH_CLI}",
+      "programRunner": "{NODE}",
+      "args": ["--profile", "web", "--port", "43121", "--no-open"],
+      "cwd": "{ROOT}\\Runtime\\DSH-Prod",
+      "env": {
+        "DSH_HOME": "{ROOT}\\Runtime\\DSH-Prod\\dsh-home",
+        "AURABOT_WORKSPACE": "{ROOT}\\Runtime\\qq-chats"
+      },
+      "requiresProductionAuthorization": true
+    },
+    "snowluma-prod": {
+      "description": "生产 SnowLuma 入口（与现役 wrapper 相同参数）。待授权",
+      "program": "{SNOWLUMA_NODE}",
+      "args": ["{SNOWLUMA_DIR}\\index.mjs"],
+      "cwd": "{SNOWLUMA_DIR}",
+      "env": {},
+      "requiresProductionAuthorization": true
+    }
+  }
+}

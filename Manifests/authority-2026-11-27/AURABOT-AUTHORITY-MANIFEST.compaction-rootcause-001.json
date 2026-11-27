@@ -1,0 +1,152 @@
+{
+  "authorityVersion": "AURABOT-COMPACTION-ROOTCAUSE-001",
+  "establishedAt": "2026-11-27T20:20:00+08:00",
+  "provenanceStatus": "UPSTREAM_PROVENANCE_UNRESOLVED",
+  "releaseReady": true,
+  "memoryCore": {
+    "canonicalRepo": "D:\\DaFeiYu\\Source-Code\\Aurabot-Core\\canonical\\memory-core-r3",
+    "branch": "main",
+    "commit": "74359b052a24f359c5d8833b859c960cfa559b9a",
+    "tag": "aurabot-core-authority-2026-11-27",
+    "bundlePath": "D:\\DaFeiYu\\Manifests\\authority-2026-11-27\\bundles\\memory-core-r3.bundle",
+    "bundleSha256": "CDFADB7116DE4C08677F27D3E0F40EDD7A0596131FE83B79BCE65754AFC90C5A",
+    "runtimeDir": "D:\\DaFeiYu\\Runtime\\MemoryCore-R3-Prod",
+    "listen": "http://127.0.0.1:7921",
+    "testResult": "281 PASS, 0 FAIL, 0 SKIP"
+  },
+  "qqPlugin": {
+    "canonicalRepo": "D:\\DaFeiYu\\Source-Code\\Aurabot-Core\\canonical\\dsh-aurabot-qq",
+    "branch": "fix/compaction-rootcause-001",
+    "commit": "409a89229f0f18e40cd3fc6e01c78bbada367a5e",
+    "tag": "v1.1.28-compaction.2",
+    "bundlePath": "D:\\DaFeiYu\\Manifests\\authority-2026-11-27\\bundles\\dsh-aurabot-qq-compaction-rootcause-001.bundle",
+    "bundleSha256": "BA7FC3CC5991CF28D2BC5F800045E38B0A8189E336F1E03A7EA92A22ED98723E",
+    "releaseDir": "D:\\DaFeiYu\\Runtime\\releases\\dsh-aurabot-qq-1.1.28-compaction.2",
+    "version": "1.1.28-compaction.2",
+    "buildId": "aurabot-qq-compaction-rootcause-001",
+    "activeProfile": "D:\\DaFeiYu\\Runtime\\DSH-Prod\\dsh-home\\profiles\\web\\package.json",
+    "activeJunction": "D:\\DaFeiYu\\Runtime\\DSH-Prod\\dsh-home\\profiles\\web\\node_modules\\dsh-aurabot-qq",
+    "profiles": {
+      "desktop": {
+        "packagePath": "D:\\DSH\\DSH-Home\\profiles\\desktop\\package.json",
+        "deploymentPath": "D:\\DSH\\DSH-Home\\profiles\\desktop\\node_modules\\dsh-aurabot-qq",
+        "deploymentMode": "ntfs-hardlink-tree",
+        "hardlinkedFiles": 193,
+        "host": "http://127.0.0.1:43120",
+        "runtimeMode": "ui-only",
+        "upstream": "http://127.0.0.1:43121"
+      },
+      "web": {
+        "packagePath": "D:\\DaFeiYu\\Runtime\\DSH-Prod\\dsh-home\\profiles\\web\\package.json",
+        "deploymentPath": "D:\\DaFeiYu\\Runtime\\DSH-Prod\\dsh-home\\profiles\\web\\node_modules\\dsh-aurabot-qq",
+        "deploymentMode": "junction",
+        "host": "http://127.0.0.1:43121",
+        "runtimeMode": "single-full-aurabot-runtime"
+      }
+    },
+    "testResult": "160 PASS, 0 FAIL, 0 SKIP (including 9/9 real DSH AgentLoop+TokenMeter+BasicCompactionEngine E2E tests)",
+    "bundleRestoreVerification": {
+      "status": "PASS",
+      "bundleVerify": "PASS",
+      "restoredCommit": "409a89229f0f18e40cd3fc6e01c78bbada367a5e",
+      "gitFsck": "PASS",
+      "restoredTests": "160 PASS, 0 FAIL, 0 SKIP"
+    }
+  },
+  "externalDependencies": {
+    "dsh": {
+      "version": "0.2.1-rc.2",
+      "desktopProductVersion": "2.0.18.0",
+      "tokenMeter": "@deepseek-ai/dsh-token-meter@0.2.1-rc.2",
+      "compactionBasic": "@deepseek-ai/dsh-compaction-basic@0.2.1-rc.2"
+    },
+    "snowluma": {
+      "version": "2.1.1",
+      "configPath": "D:\\DaFeiYu\\Config\\snowluma-prod.json"
+    }
+  },
+  "databaseAndSpoolBaseline": {
+    "dbPath": "D:\\DaFeiYu\\Runtime\\Data\\MemoryCore\\memory-core.db",
+    "dbSha256": "43C3F31A521493B60F576216ED9CB3D94A2FF7B5CCA96E19DD8FD224D7A62338",
+    "walSha256": "0D32691663785595E4D0AB280D2EB286F875018D013CD8E88EF4D9D8DFD25CB1",
+    "shmSha256": "8739FCEBAE3FE527F363701BD007F503720F3EF65C87491C9FC8E90BD10842C7",
+    "spoolPath": "D:\\DaFeiYu\\Runtime\\DSH-Prod\\dsh-home\\plugins-data\\aurabot\\inbound-spool.jsonl",
+    "spoolSha256": "8140957EE5EA734AD9DC43501B5BA6C24054DF12D0D6FDEE6A07360A5AEA178E",
+    "spoolLines": 147
+  },
+  "databaseAndSpoolBaselineNote": "Hashes above remain the original authority-baseline capture; the live single runtime continued appending audited events afterward, so they are not a seal of current database or Spool bytes.",
+  "credentialsProtection": {
+    "scheme": "DPAPI-CurrentUser",
+    "dpapiFile": "D:\\DaFeiYu\\Config\\Secrets\\memory-core-tokens.dpapi.json",
+    "coreConfig": "D:\\DaFeiYu\\Config\\Secrets\\memory-core-prod.json",
+    "consumers": ["qq-plugin", "admin", "extract-worker"]
+  },
+  "rollbackAssets": "D:\\DaFeiYu\\Backups\\AURABOT-AUTHORITY-BASELINE-001-20261127",
+  "runtimeModeBoundary": {
+    "mode": "owner-private-passive-reply",
+    "canaryOutboundGate": true,
+    "canaryProactiveBlocked": true,
+    "speakUpEnabled": false,
+    "diaryEnabled": false,
+    "biliEnabled": false,
+    "douyinEnabled": false
+  },
+  "uiRecoveryVerification": {
+    "status": "PASS_WITH_BACKLOG",
+    "dualProfileUiVerified": true,
+    "singleAurabotRuntimeConfirmed": true,
+    "tokenRotated": true,
+    "testVerified": true,
+    "gitSealed": true,
+    "authorityManifestUpdated": true,
+    "webToken": {
+      "mechanism": "DSH per-process 32-byte random launch token",
+      "restrictedFile": "D:\\DaFeiYu\\Config\\Secrets\\dsh-web-launch-url.txt",
+      "acl": "CurrentUser and SYSTEM only",
+      "launchStatus": 303,
+      "missingTokenStatus": 401,
+      "wrongTokenStatus": 401,
+      "historicalTokensRejected": 11,
+      "ordinaryLogTokenHits": 0
+    },
+    "qqRuntime": {
+      "ownerProfile": "web",
+      "onebotEstablishedConnections": 1,
+      "desktopOneBotConnections": 0,
+      "livePrivateCountersObserved": {
+        "received": 10,
+        "sent": 15,
+        "errors": 0
+      },
+      "proactiveSelfTest": "BLOCKED_BY_EXISTING_CANARY_OUTBOUND_GATE"
+    },
+    "continuityPage": "NOT_PRESENT",
+    "reportPath": "D:\\DaFeiYu\\Reports\\AURABOT-DSH-UI-RECOVERY-001-R2-REPORT.md"
+  },
+  "officialPluginInvestigation": {
+    "checkedRegistry": "https://registry.npmmirror.com",
+    "officialDeepSeekAurabotPackage": null,
+    "communityForksFound": ["dsh-aurabot-cola@1.3.4", "mino-aurabot@1.1.24", "aurabot-voice-breeze@1.0.0"],
+    "installedInProd": false,
+    "reason": "No official @deepseek-ai/dsh-aurabot* package exists; community forks not installed"
+  },
+  "externalDeviceAndCapabilityAudit": {
+    "adbPhoneControl": "UNAVAILABLE (adb exit 0xC0000135 / no device connected)",
+    "biliCookieConfigured": false,
+    "voiceEnvDirsPresent": ["D:\\DS\\rvc-env", "D:\\DS\\tts-env", "D:\\Aurabot\\rvc"],
+    "intentBusInPlugin": false
+  },
+  "legacyCleanup": {
+    "scratchDirsRemoved": [
+      "AURABOT-DSH-OFFLINE-DIST-FINAL-CLOSURE-002",
+      "AURABOT-DSH-OFFLINE-DIST-FINAL-REVIEW-001",
+      "authority-bundle-verify-20261127",
+      "closeout-005",
+      "compaction-restore-001",
+      "dsh-isolated-r5",
+      "reconciliation-001",
+      "restore-sim-001"
+    ],
+    "archiveUntouched": "D:\\DaFeiYu-Archive"
+  }
+}

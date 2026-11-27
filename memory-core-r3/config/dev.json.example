@@ -1,0 +1,57 @@
+{
+  "env": "development",
+  "identityId": "aurabot-dafeiyu-dev",
+  "port": 17930,
+  "host": "127.0.0.1",
+  "dataDir": "data-sandbox-dev",
+  "ownerQQ": "10000001",
+  "auditReads": false,
+  "recallLogKeep": 200,
+  "bodyLimitBytes": 262144,
+  "search": {
+    "defaultMode": "legacy",
+    "defaultLimit": 6,
+    "minScore": 0.35,
+    "episodePenalty": 0.5,
+    "episodeTtlDays": 3
+  },
+  "source": {
+    "memoriesJson": "./fixtures/memories.json",
+    "chatlogDir": "./fixtures/chatlog"
+  },
+  "callers": {
+    "qq-plugin": {
+      "token": "sandbox-placeholder-token-qq-plugin",
+      "base": "channel",
+      "perms": [
+        "search",
+        "propose",
+        "event",
+        "update",
+        "archive",
+        "forget:apply",
+        "forget:cancel",
+        "confirm:auto",
+        "task",
+        "audit:self"
+      ]
+    },
+    "admin": {
+      "token": "sandbox-placeholder-token-admin",
+      "base": "admin",
+      "perms": [
+        "*"
+      ]
+    }
+  },
+  "llm": {
+    "type": "stub",
+    "baseUrl": "https://api.deepseek.com/v1",
+    "model": "deepseek-chat",
+    "apiKeyEnv": "MC_LLM_API_KEY",
+    "timeoutMs": 30000,
+    "retries": 1,
+    "maxTokens": 1000,
+    "temperature": 0.2
+  }
+}
