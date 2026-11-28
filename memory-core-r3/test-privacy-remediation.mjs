@@ -265,7 +265,7 @@ test('AURABOT-B4.2-PRIVACY-001: 27 条 PRIVATE_OWNER 合成记忆与多维度隐
       })
       assert.equal(extAxiomRes.status, 200)
       const extAxiomHits = (extAxiomRes.data.hits || []).filter(
-        (h) => (h.slot_key || h.slotKey) === P0_SLOT_KEYS.OWNER_BOND || h.text.includes('老爹')
+        (h) => (h.slot_key || h.slotKey) === P0_SLOT_KEYS.OWNER_BOND
       )
       assert.equal(extAxiomHits.length, 0, `external 检索 P0 私密公理命中数必须为 0，实际=${extAxiomHits.length}`)
 

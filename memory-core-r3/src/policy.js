@@ -364,12 +364,12 @@ export function autoConfirm(caller, st, kind, nsOk, context = {}) {
 function ok() { return { ok: true, reason: '' } }
 function deny(reason) { return { ok: false, reason } }
 
-/** M4 Clean Core：白名单好友列表（主人 10000001、霜降 2285820154、灵魂契合 3434358819）。 */
-export const DEFAULT_RELATIONSHIP_WHITELIST = ['10000001', '2285820154', '3434358819']
+/** 默认只信任主人；其他关系必须由显式配置声明。 */
+export const DEFAULT_RELATIONSHIP_WHITELIST = []
 
 export function isWhitelistedFriend(cfg, userId) {
-  const base = cfg?.relationshipWhitelist || [cfg?.ownerQQ, ...DEFAULT_RELATIONSHIP_WHITELIST]
-  return base.map(String).includes(String(userId))
+  const base = cfg?.relationshipWhitelist || [cfg?.ownerQQ]
+  return base.map(String).filter(Boolean).includes(String(userId))
 }
 
 /**

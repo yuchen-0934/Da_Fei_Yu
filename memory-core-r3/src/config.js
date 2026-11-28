@@ -8,7 +8,28 @@ import { requireOwnerQQ } from './runtime-config.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-export function loadConfig(file) {
+export function normalizeAutoMem(value = {}) {
+  return {
+    shadow: { enabled: Boolean(value?.shadow?.enabled ?? value?.shadow ?? false) },
+    tier1: { enabled: Boolean(value?.tier1?.enabled ?? value?.tier1 ?? true) },
+    tier2: { enabled: Boolean(value?.tier2?.enabled ?? value?.tier2 ?? true) },
+    ownerRememberP1Auto: Boolean(value?.ownerRememberP1Auto ?? true),
+    naturalCorrection: Boolean(value?.naturalCorrection ?? true),
+  }
+}
+
+export function applyAutoMemEnvOverrides(cfg) {
+  const autoMem = normalizeAutoMem(cfg.autoMem)
+  if (process.env.MC_AUTO_MEM_SHADOW !== undefined) autoMem.shadow.enabled = process.env.MC_AUTO_MEM_SHADOW === 'true'
+  if (process.env.MC_AUTO_MEM_TIER1 !== undefined) autoMem.tier1.enabled = process.env.MC_AUTO_MEM_TIER1 !== 'false'
+  if (process.env.MC_AUTO_MEM_TIER2 !== undefined) autoMem.tier2.enabled = process.env.MC_AUTO_MEM_TIER2 !== 'false'
+  if (process.env.MC_OWNER_REMEMBER_P1_AUTO !== undefined) autoMem.ownerRememberP1Auto = process.env.MC_OWNER_REMEMBER_P1_AUTO !== 'false'
+  if (process.env.MC_AUTO_MEM_NATURAL_CORRECTION !== undefined) autoMem.naturalCorrection = process.env.MC_AUTO_MEM_NATURAL_CORRECTION !== 'false'
+  cfg.autoMem = autoMem
+  return autoMem
+}
+
+export function loadConfig(file, { applyEnvOverrides = true } = {}) {
   const defaultPath = resolve(ROOT, 'config/default.json')
   const path = file || process.env.MC_CONFIG || defaultPath
   if (!existsSync(path)) {
@@ -33,14 +54,8 @@ export function loadConfig(file) {
     episodeTtlDays: 3,
     ...(cfg.search || {}),
   }
-  cfg.autoMem = {
-    shadow: process.env.MC_AUTO_MEM_SHADOW === 'true' ? true : Boolean(cfg.autoMem?.shadow ?? false),
-    tier1: process.env.MC_AUTO_MEM_TIER1 === 'false' ? false : Boolean(cfg.autoMem?.tier1 ?? true),
-    tier2: process.env.MC_AUTO_MEM_TIER2 === 'false' ? false : Boolean(cfg.autoMem?.tier2 ?? true),
-    ownerRememberP1Auto: process.env.MC_OWNER_REMEMBER_P1_AUTO === 'false' ? false : Boolean(cfg.autoMem?.ownerRememberP1Auto ?? true),
-    naturalCorrection: process.env.MC_AUTO_MEM_NATURAL_CORRECTION === 'false' ? false : Boolean(cfg.autoMem?.naturalCorrection ?? true),
-    ...(cfg.autoMem || {}),
-  }
+  cfg.autoMem = normalizeAutoMem(cfg.autoMem)
+  if (applyEnvOverrides) applyAutoMemEnvOverrides(cfg)
 
   // 旧的条件式 isDev 闸门已下线：改为 loadConfig 末尾的无条件 Fail-Closed 守卫。
   // 已移除 DSH_HOME 动态改写：环境变量不得改变数据源指向（R3 隔离红线）。

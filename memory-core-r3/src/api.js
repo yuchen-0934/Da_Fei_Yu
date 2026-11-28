@@ -5,10 +5,28 @@ import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { auth, can, resolveTrustedRequester, createAuthContext } from './policy.js'
 
-export function createApi({ cfg, store, policyLog }) {
+export function createApi({ cfg, store, configPolicy = null, policyLog }) {
   const started = Date.now()
 
   const routes = [
+    { method: 'GET', path: '/v1/config', perm: () => 'context:read', handler: (c) => {
+        if (c.base === 'external') return { ok: false, http: 403, error: '外部调用方无权读取 Core 配置' }
+        if (!configPolicy) return { ok: false, http: 503, error: 'CONFIG_POLICY_UNAVAILABLE' }
+        const health = store.health()
+        return { ok: true, ...configPolicy.snapshot(), identity: { ownerQQ: cfg.ownerQQ, identityId: health.identity?.identity_id || health.identity?.id || null, continuityStatus: health.identity?.continuity_status || null }, runtime: { status: health.status, schemaVersion: health.schemaVersion } }
+      } },
+    { method: 'POST', path: '/v1/config', perm: () => 'update', handler: (c, b) => {
+        if (c.base === 'external') return { ok: false, http: 403, error: '外部调用方无权修改 Core 配置' }
+        if (!configPolicy) return { ok: false, http: 503, error: 'CONFIG_POLICY_UNAVAILABLE' }
+        if (typeof b.expectedRevision !== 'string' || !b.expectedRevision) return { ok: false, http: 422, error: 'CONFIG_POLICY_REVISION_REQUIRED' }
+        try {
+          const result = configPolicy.update({ patch: b.patch, mode: b.mode || 'merge', expectedRevision: b.expectedRevision ?? null })
+          store.audit({ caller: c.name, action: 'config:update', decision: result.ok ? 'applied' : 'rejected', detail: { mode: b.mode || 'merge', revision: result.revision || null, error: result.error || null } })
+          return result
+        } catch (error) {
+          return { ok: false, http: 422, error: error.message }
+        }
+      } },
     { method: 'POST', path: '/v1/search', perm: () => 'search', handler: (c, b, _q, authCtx) => {
         return store.search({
           caller: c,

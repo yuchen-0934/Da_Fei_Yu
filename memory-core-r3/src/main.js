@@ -12,6 +12,7 @@ import { resolveCoreIdentity } from './identity.js'
 import { initP0ValueAxioms } from './value-guard.js'
 import { assertListenSafe } from './runtime-safety.js'
 import { assertAuthoritativeDbReady, assertAuthoritativeDbFingerprintMatches } from './db-preflight.js'
+import { createConfigPolicy } from './config-policy.js'
 
 // node:sqlite 的实验性警告会污染日志；其余警告照常输出
 process.removeAllListeners('warning')
@@ -19,7 +20,7 @@ process.on('warning', (w) => {
   if (!/SQLite is an experimental feature/i.test(w.message)) console.warn(w)
 })
 
-const cfg = loadConfig()
+const cfg = loadConfig(undefined, { applyEnvOverrides: false })
 const dbPath = resolve(cfg.dataDirAbs, 'memory-core.db')
 const releaseInstance = acquireInstanceLock(cfg.dataDirAbs)
 const identity = instanceIdentity(cfg)
@@ -34,11 +35,12 @@ try {
 }
 const db = openDb(dbPath)
 const coreIdentity = resolveCoreIdentity(db, { identityId: cfg.identityId, creator: cfg.ownerQQ })
+const configPolicy = createConfigPolicy({ cfg })
 const store = createStore({ db, cfg })
 // Fail-Closed：锚点特质 / P0 公理初始化失败必须停机，禁止带病监听
 store.ensureAnchorTraits()
 initP0ValueAxioms(db, cfg)
-const server = createApi({ cfg, store })
+const server = createApi({ cfg, store, configPolicy })
 server.prependListener('request', (_req, res) => res.setHeader('X-Memory-Core-Instance', identity))
 
 assertListenSafe(cfg)

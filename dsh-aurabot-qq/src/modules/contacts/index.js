@@ -143,14 +143,17 @@ export default {
           if (!plan.ok || !plan.changed) return plan
           if (c.dryRun) return { ok: true, message: `试运行：本来要${plan.message}` }
           const key = String(args.kind).trim().toLowerCase() === 'private' ? 'private' : 'groups'
-          // 用保存那一刻最新的配置再算一遍，免得盖掉面板刚改的
-          let result = plan
-          api.setConfig((cur) => {
-            result = planWhitelist(cur, args)
-            if (!result.ok || !result.changed) return cur
-            return { ...cur, allow: { ...cur.allow, [key]: result.next } }
+          if (typeof api.updateCoreConfig !== 'function') {
+            return { ok: false, message: 'Core 配置写入通道不可用，白名单未修改' }
+          }
+          let latestPlan = plan
+          const res = await api.updateCoreConfig((cur) => {
+            latestPlan = planWhitelist(cur, args)
+            if (!latestPlan.ok || !latestPlan.changed) return null
+            return { allow: { [key]: latestPlan.next } }
           })
-          return { ok: result.ok, message: result.message }
+          if (!res?.ok) return { ok: false, message: res?.message || 'Core 配置更新失败，白名单未修改' }
+          return { ok: true, message: latestPlan.message }
         }),
       }))
       return tools

@@ -74,6 +74,12 @@ const TEST_SUITES = [
     type: 'node-test',
   },
   {
+    name: 'tests/test-config-authority.mjs',
+    path: resolve(rootDir, 'tests/test-config-authority.mjs'),
+    desc: 'Core 配置策略真源、Schema、迁移幂等、API 认证与读回、autoMem/反思契约',
+    type: 'node-test',
+  },
+  {
     name: 'tests/test-plugin-chain.mjs',
     path: resolve(rootDir, 'tests/test-plugin-chain.mjs'),
     desc: '真实插件 MemoryCoreClient/Adapter → Core 调用链：连续性 / 群聊检索 / Track A / 纠偏 (8 tests)',

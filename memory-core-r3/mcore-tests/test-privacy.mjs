@@ -6,13 +6,14 @@ import { generateContinuityNote, createPact, updateCoreBond } from '../src/conti
 
 const NAME = 'test-privacy'
 const { store, db, cfg, cleanup } = tempStore({ withData: false })
+cfg.relationshipWhitelist = ['10000001', '20000002']
 const now = Date.now()
 
 const adminCaller = { name: 'admin', base: 'admin', perms: new Set(['*']) }
 const channelCaller = { name: 'qq-plugin', base: 'channel', perms: new Set(['search', 'propose', 'update']) }
 
 const owner = { userId: '10000001', kind: 'private' }
-const friend = { userId: '3434358819', kind: 'private' }
+const friend = { userId: '20000002', kind: 'private' }
 const stranger = { userId: '9999999999', kind: 'private' }
 const groupA = { groupId: '1020668611', userId: '5555555', kind: 'group' }
 const groupB = { groupId: '9876543210', userId: '6666666', kind: 'group' }
@@ -54,7 +55,7 @@ section('1. 记录级可见性入库与检索隔离')
       namespace: 'group:1020668611',
       chat: { kind: 'group', groupId: '1020668611' },
       visibility: VISIBILITY.SHARED,
-      allowedEntities: ['3434358819', 'group:1020668611', '1020668611'],
+      allowedEntities: ['20000002', 'group:1020668611', '1020668611'],
       evidence: [{ ref: 'priv#2', ts: now }],
     },
   })
@@ -261,7 +262,7 @@ section('4. 身份伪造防御与非渠道调用方隔离（resolveTrustedReques
   eq(searchSpoofed.hits.length, 0, '外部伪造身份者绝对无法召回主人私密记忆')
 
   // 4.2 学习类调用方（B站/抖音流水）伪造好友身份
-  const reqForgedFriend = { userId: '3434358819', kind: 'private' }
+  const reqForgedFriend = { userId: '20000002', kind: 'private' }
   const resolvedLearning = resolveTrustedRequester(learningCaller, reqForgedFriend, cfg)
   eq(resolvedLearning.userId, null, '学习流水调用方无权冒充好友身份')
 

@@ -22,6 +22,10 @@
 2. **启动与健康校验严禁假自证**：
    - 严禁仅凭访问 `http://127.0.0.1:7921/health` 返回 200 就断定启动成功。
    - **必须同时核对**：实际进程 PID、启动命令入参、配置加载路径 `configPath`、实际绑定的数据目录 `dataDirAbs` 以及端口号，确认是本次新拉起的实例，杜绝残留进程误判。
+3. **业务策略真源 (`config-policy.json`)**：
+   - 主人身份、人格选择、记忆、模型 / 推理、心情输入、主动行为、日记与权限策略保存在 Core 数据目录的 `config-policy.json`，不是第二套数据库，也不写入 Plugin 配置。
+   - 文件损坏、Schema 不支持或字段非法时直接停机，禁止静默重建默认值。更新使用原子写入、写后读回和 revision 乐观并发校验。
+   - `GET /v1/config` 要求 `context:read`，`POST /v1/config` 要求 `update` 且必须携带 `expectedRevision`；`external` 调用方一律拒绝。Secret 不属于策略文件，也不通过配置 API 返回明文。
 
 ---
 

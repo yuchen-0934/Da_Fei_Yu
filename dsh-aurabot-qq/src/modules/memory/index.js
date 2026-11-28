@@ -8,6 +8,7 @@ import { MemoryCoreClient } from '../../features/memory-core-client.js'
 import { createResilientClient } from '../../features/offline/resilient-client.mjs'
 import { dataDir } from '../../core/store.js'
 import { createIdentityResolver } from '../../identity-scope.js'
+import { isCoreEnabled } from '../../core/config-authority.js'
 
 function makeResilientClient(api, resolveIdentityScope) {
   const cfg = api.config?.() || {}
@@ -66,7 +67,7 @@ export default {
   setup(api) {
     const { hub, http } = api.core
     const cfg = api.config?.() || {}
-    const useCore = Boolean(cfg.memory?.useCore || process.env.AURABOT_USE_MEMORY_CORE === '1')
+    const useCore = isCoreEnabled(cfg)
     if (!useCore) {
       throw new Error('[MEMORY_CORE_CONFIG_REQUIRED] memory.useCore 必须显式为 true，严禁静默降级写本地 memories.json')
     }
@@ -120,7 +121,7 @@ export default {
           properties: { query: str('想找什么') },
           required: ['query'],
           execute: async ({ query }) => {
-            const hits = await memory.recall(String(query || ''), { chat, about: chat.kind === 'private' ? chat.userId : undefined, limit: 8, where: current + '（翻记忆）' })
+            const hits = await memory.recall(String(query || ''), { chat, about: chat.kind === 'private' ? chat.userId : undefined, limit: Math.max(0, Math.min(20, Number(api.config().memory?.recallCount) || 8)), where: current + '（翻记忆）' })
             return hits && hits.length ? { ok: true, message: hits.map((h) => memoryLine(h.it || h)).join('；') } : { ok: true, message: '没想起相关的事' }
           },
         }),
@@ -152,8 +153,7 @@ export default {
     api.route('/profiles', async () => ({ ok: true, list: memory.profiles() }))
     api.route('/profiles/save', async (req) => {
       const b = await http.body(req)
-      memory.setProfile(String(b.qq || ''), String(b.text || ''))
-      return { ok: true, message: b.text ? '小档案已保存' : '小档案已清空' }
+      return memory.setProfile(String(b.qq || ''), String(b.text || ''))
     })
     api.route('/profiles/rebuild', async (req) => {
       const b = await http.body(req)
@@ -165,21 +165,26 @@ export default {
     })
     api.route('/memory/import', async (req) => {
       const b = await http.body(req)
-      try { return { ok: true, list: await memory.importCandidates(String(b.text || '').slice(0, 30000)) } } catch (error) { return { ok: false, message: error.message, list: [] } }
+      try {
+        const list = await memory.importCandidates(String(b.text || '').slice(0, 30000))
+        if (memory.isMemoryCoreAdapter) return { ok: false, message: 'Core 权威单写者模式不支持 Plugin 直接导入记忆', list: [] }
+        return { ok: true, list }
+      } catch (error) {
+        return { ok: false, message: error.message, list: [] }
+      }
     })
     api.route('/memory/import/commit', async (req) => {
+      if (memory.isMemoryCoreAdapter) return { ok: false, message: 'Core 权威单写者模式不支持 Plugin 直接写入记忆' }
       const n = memory.importCommit((await http.body(req)).items || [])
       return { ok: true, message: `存进记忆库 ${n} 条` }
     })
     api.route('/style/save', async (req) => {
       const b = await http.body(req)
-      memory.setStyle(String(b.key || ''), (b.list || []).map((t) => String(t).trim()).filter(Boolean))
-      return { ok: true, message: '说话方式已保存' }
+      return memory.setStyle(String(b.key || ''), (b.list || []).map((t) => String(t).trim()).filter(Boolean))
     })
     api.route('/insights/save', async (req) => {
       const b = await http.body(req)
-      memory.setInsights(String(b.key || ''), (b.list || []).map((t) => String(t).trim()).filter(Boolean))
-      return { ok: true, message: '相处经验已保存' }
+      return memory.setInsights(String(b.key || ''), (b.list || []).map((t) => String(t).trim()).filter(Boolean))
     })
     api.route('/memory/extract', async (req) => {
       const b = await http.body(req)

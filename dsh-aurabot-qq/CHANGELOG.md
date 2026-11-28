@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- **配置权威收敛（PRE-V2-CONFIG-AUTHORITY-001）**：主人身份、人格、记忆、模型、心情输入、主动行为与日记策略改由 Memory Core 的 `config-policy.json` 单一真源保存；Plugin 只保留 QQ / OneBot、模块生命周期和技术适配参数。设置页新增「配置权威」，展示保存值、有效值、来源、可编辑性、生效方式和真实读回结果；保存先写 Core 再写 Plugin，离线、权限不足或 revision 冲突时明确失败。旧策略支持不覆盖新值的幂等迁移；Secret 只回传设置状态，不再回传明文或结尾片段。记忆维护改为真实调用 Core 反思 / 生命周期 API，缺少 LLM 配置时明确失败。本次仅完成开发与隔离验证，不涉及生产部署。
+
 - **Pre-V2 Authority 前置修复（AURABOT-PRE-V2-AUTHORITY-001）**：退役模块 ID 在创建目录前统一拒绝；关闭定时主动搭话时仍保留独立追问生成与投递，继续经过主人私聊、canary 和 BehaviorGate 约束。新增对应回归，正式版本标识为 `1.1.28-pre-v2-authority.1`。
 
 - **Pre-V2 组件退役（AURABOT-PRE-V2-RETIREMENT-001）**：正式移除小黑盒、桌宠、群管、旧目的引擎、空间互动与贴吧 Reader 的源码、注册、配置、权限、Host API、面板和专属测试。保留空间日记发布、主动搭话与追问、BehaviorGate / BehaviorContext、身份拼装和通用扩展面板能力；不部署生产。

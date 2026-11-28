@@ -1,0 +1,111 @@
+{
+  "schema": "aurabot.github-backup-manifest.v1",
+  "task": "PRE-V2-CONFIG-AUTHORITY-GITHUB-BACKUP-001",
+  "createdAt": "2026-11-28T17:42:09.650Z",
+  "verdict": "PASS_WITH_BACKLOG",
+  "productionDeploymentStatus": "UNCHANGED",
+  "candidateOnly": true,
+  "github": {
+    "remote": "https://github.com/yuchen-0934/Da_Fei_Yu.git",
+    "branch": "refs/heads/main",
+    "parentCommit": "7ac1531e28bd68b6bf90404b9c5dee7eb35a0886",
+    "visibility": "private"
+  },
+  "repositories": {
+    "qqPlugin": {
+      "canonicalPath": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/dsh-aurabot-qq",
+      "monorepoSubtree": "dsh-aurabot-qq",
+      "branch": "dev",
+      "head": "0ea4b6f7869ae77fba26dae2a11d272fdebef906",
+      "tree": "08a1833e3e913df381dc6301d878f1a568934282",
+      "historicalAuthorityTags": [
+        "aurabot-qq-authority-2026-11-27",
+        "aurabot-plugin-pre-v2-authority-2026-11-28",
+        "aurabot-plugin-pre-v2-authority-2026-11-28-r1",
+        "aurabot-plugin-pre-v2-config-authority-2026-11-28"
+      ]
+    },
+    "memoryCore": {
+      "canonicalPath": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/memory-core-r3",
+      "monorepoSubtree": "memory-core-r3",
+      "branch": "dev",
+      "head": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+      "tree": "2deee000e2813cdfea981faba6e8364215614bb1",
+      "historicalAuthorityTags": [
+        "aurabot-core-authority-2026-11-27",
+        "aurabot-core-pre-v2-authority-2026-11-28",
+        "aurabot-core-pre-v2-config-authority-2026-11-28"
+      ]
+    }
+  },
+  "bundles": [
+    {
+      "component": "qqPlugin",
+      "path": "Manifests/config-authority-2026-11-29/bundles/dsh-aurabot-qq-pre-v2-config-authority-2026-11-29.bundle",
+      "bytes": 1627773,
+      "sha256": "4544b107189fcb20a1a42febff4c82c25ab5aaccc87b892cadca13737428ef03",
+      "bundleVerify": "PASS",
+      "gitFsck": "PASS"
+    },
+    {
+      "component": "memoryCore",
+      "path": "Manifests/config-authority-2026-11-29/bundles/memory-core-r3-pre-v2-config-authority-2026-11-29.bundle",
+      "bytes": 501244,
+      "sha256": "c20d87187efa39dcce81403f6b1fafaf62f42a5d5b4efd58ddeccca55b129a7b",
+      "bundleVerify": "PASS",
+      "gitFsck": "PASS"
+    }
+  ],
+  "reports": [
+    {
+      "path": "Reports/PRE-V2-CONFIG-AUTHORITY-001-REPORT.md",
+      "sha256": "4a8e2bbb52699d53b7eb7515dd2a269170aa5b5a59c8d83a16cd98f631e44989",
+      "bytes": 15389
+    },
+    {
+      "path": "Reports/PRE-V2-CONFIG-AUTHORITY-FIX-001-REPORT.md",
+      "sha256": "64fdc11a585cc3f1be39db143f0e82aa43023b3b7507d485218dea6a5d7c7075",
+      "bytes": 10848
+    },
+    {
+      "path": "Reports/PRE-V2-CONFIG-AUTHORITY-FIX-002-REPORT.md",
+      "sha256": "da5767b8a47a23e243e338b913fe966da5aa83459c3fa06ec3e2d4ef8af499e2",
+      "bytes": 8477
+    },
+    {
+      "path": "Reports/PRE-V2-CONFIG-AUTHORITY-FIX-004-REPORT.md",
+      "sha256": "5a0011edebc1e103f873b7bb2e8e5f1b33bd2bb59126696a666004362ef3a646",
+      "bytes": 7877
+    },
+    {
+      "path": "Reports/PRE-V2-CONFIG-AUTHORITY-FIX-REVIEW-001-REPORT.md",
+      "sha256": "3179c9cfcf32bed4af62d5855ab4ddbf3609a98cadc6242543cefa83c0ffeb83",
+      "bytes": 11512
+    },
+    {
+      "path": "Reports/PRE-V2-CONFIG-AUTHORITY-FIX-REVIEW-002-REPORT.md",
+      "sha256": "789f3360db5fa7d96bf1257aff7d3c4be2459dc4f64858b51519cb877af5d9b2",
+      "bytes": 9445
+    },
+    {
+      "path": "Reports/PRE-V2-CONFIG-AUTHORITY-FIX-REVIEW-003-REPORT.md",
+      "sha256": "cc8659b70ccd7067b1e536d35212c0f23dd81ab9640f2e79a4481b79e503ddb7",
+      "bytes": 8762
+    },
+    {
+      "path": "Reports/PRE-V2-CONFIG-AUTHORITY-FIX-REVIEW-004-REPORT.md",
+      "sha256": "7b4cf7746e3e3dc3a2a349f1ac4ef8483063298df4ae5cd33f38ac2eb2e7ae9c",
+      "bytes": 6196
+    },
+    {
+      "path": "Reports/PRE-V2-CONFIG-AUTHORITY-FIX-REVIEW-004-SUPPLEMENT-REPORT.md",
+      "sha256": "ef82a380abb38561dc67ceaa5f92521b946df14825e3f579805813c547c657c0",
+      "bytes": 4694
+    },
+    {
+      "path": "Reports/PRE-V2-CONFIG-AUTHORITY-REVIEW-001-REPORT.md",
+      "sha256": "7ef98361572523d072833a5a30aab3e32c5b1229f0953f1b27c9bd7a318de2da",
+      "bytes": 12147
+    }
+  ]
+}

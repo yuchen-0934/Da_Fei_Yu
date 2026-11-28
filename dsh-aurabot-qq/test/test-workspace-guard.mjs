@@ -6,7 +6,7 @@
 // 4. 显式设置 DAFEIYU_ROOT 下的 Runtime\... 时正常加载，且 [FINGERPRINT] 打印正确的 workspace_dir
 // 5. 系统临时测试目录（tmpdir）合规豁免
 
-import test from 'node:test'
+import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
@@ -17,9 +17,15 @@ import { workspaceDirOf, assertWorkspaceDirValid } from '../src/chat/hub.js'
 import { apply } from '../src/host.js'
 import { STAGING_PERSONA_SHA256 } from '../src/security/core-integrity.js'
 
-// 测试必须显式提供合成规范根，禁止使用生产根或硬编码回退。
-if (!process.env.DAFEIYU_ROOT) throw new Error('[TEST_ENV_REQUIRED] DAFEIYU_ROOT must be set to a synthetic root')
-const DAFEIYU_ROOT = resolve(process.env.DAFEIYU_ROOT)
+// 始终使用系统临时目录中的合成规范根，禁止读取或依赖生产根。
+const originalRoot = process.env.DAFEIYU_ROOT
+const DAFEIYU_ROOT = mkdtempSync(join(tmpdir(), 'aurabot-workspace-root-'))
+process.env.DAFEIYU_ROOT = DAFEIYU_ROOT
+after(() => {
+  if (originalRoot === undefined) delete process.env.DAFEIYU_ROOT
+  else process.env.DAFEIYU_ROOT = originalRoot
+  rmSync(DAFEIYU_ROOT, { recursive: true, force: true })
+})
 const VALID_WORKSPACE = join(DAFEIYU_ROOT, 'Runtime', 'qq-chats')
 
 const __dirname = dirname(fileURLToPath(import.meta.url))

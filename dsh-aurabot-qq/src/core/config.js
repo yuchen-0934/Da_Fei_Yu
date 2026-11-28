@@ -1,6 +1,10 @@
 // 插件配置：默认值 + 归一化 + 读写。配置文件位于显式 Aurabot 数据目录。
 
-import { dataDir, readJson, writeJson } from './store.js'
+import { existsSync, readdirSync, readFileSync, renameSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
+import { dataDir, writeJson } from './store.js'
+import { persistablePluginConfig } from './config-authority.js'
+import { registerSecret } from './redact.js'
 import { DEFAULT_GROUP_POLICY } from '../chat/group-policy.js'
 import { LEVELS, PROFILE_PERM_KEYS, PROFILE_PERM_LEVELS, profilePermDefault } from '../chat/access.js'
 import { normalizeChatModels } from '../chat/chat-model.js'
@@ -64,7 +68,7 @@ export const DEFAULTS = {
   },
   persona: { current: 'dafeiyu' },
   // 主人私聊里问起群里的事：把最近 24 小时的群聊流水补进这一轮（默认关，开启前先把群加进白名单）
-  group: { ...DEFAULT_GROUP_POLICY, overrides: {}, ownerBrief: { enabled: false, lines: 12, groups: [] } },
+  group: { ...DEFAULT_GROUP_POLICY, overrides: {} },
   // 按群头衔不回：勾选的群里，专属头衔正好是 title 的成员（一般是别的机器人）说话、戳她都不理。没勾群就不起作用
   titleFilter: { enabled: true, groups: [], title: '大肥鱼' },
   voice: {
@@ -187,9 +191,6 @@ export const DEFAULTS = {
     keepWork: false, // 留着中间文件（调试用）
     pypiMirror: 'auto', // 安装时用的下载源：auto = 先测一下，官方源慢就用国内镜像；cn = 一直用国内镜像；off = 只用官方源
   },
-  tabs: {}, // 面板记住的小偏好
-  // 模块：内置的和数据目录 modules/ 里自己写的。{ 模块id: { enabled, useBuiltin } }，没写的算开着
-  // useBuiltin：自己写了同名模块，但想先用回内置的
   modules: {},
   safeMode: false, // 安全模式：自己写的模块一个都不加载（排查问题用）
   ext: {}, // 自己写的模块的设置：{ 模块id: {...} }
@@ -221,12 +222,17 @@ const num = (v, d, lo, hi) => {
 const bool = (v, d) => (typeof v === 'boolean' ? v : d)
 const qq = (v) => String(v ?? '').replace(/\D/g, '')
 const qqList = (v) => [...new Set((Array.isArray(v) ? v : String(v || '').split(/[\s,，;；]+/)).map(qq).filter(Boolean))]
-const hhmm = (v, d) => (/^\d{1,2}:\d{2}$/.test(String(v)) ? String(v) : d)
+const hhmm = (v, d) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(v))
+  return m && Number(m[1]) <= 23 && Number(m[2]) <= 59 ? `${String(Number(m[1])).padStart(2, '0')}:${m[2]}` : d
+}
 
 export function normalize(raw) {
   const c = deepMerge(DEFAULTS, raw)
   delete c.heybox
   delete c.qzoneSocial
+  delete c.group.ownerBrief
+  delete c.tabs
   if (isObj(c.ext)) {
     delete c.ext.purpose
     delete c.ext.pet
@@ -250,8 +256,6 @@ export function normalize(raw) {
   c.longTasks = bool(c.longTasks, false)
   c.chatModels = normalizeChatModels(c.chatModels)
   c.profilePerms = Object.fromEntries(PROFILE_PERM_KEYS.map((k) => [k, PROFILE_PERM_LEVELS.includes(c.profilePerms?.[k]) ? c.profilePerms[k] : profilePermDefault(k)]))
-  // 旧版 douyinDm 是「回别人私信」的权限，含义已不同（现在是主动发私信），老配置一律回到默认「仅主人」
-  if (isObj(raw?.profilePerms) && 'douyinDm' in raw.profilePerms) c.profilePerms.douyinDm = profilePermDefault('douyinDm')
   c.allow = { private: qqList(c.allow.private), groups: qqList(c.allow.groups) }
   // 发文件：开关、大小上限、额外允许的目录（只认绝对路径；空行忽略）
   if (!isObj(c.files)) c.files = {}
@@ -265,16 +269,12 @@ export function normalize(raw) {
   g.wakeWords = (Array.isArray(g.wakeWords) ? g.wakeWords : String(g.wakeWords || '').split(/[\s,，]+/)).map((s) => String(s).trim()).filter(Boolean)
   g.interjectChance = num(g.interjectChance, 0.15, 0, 1)
   g.cooldownSec = num(g.cooldownSec, 90, 0, 86400)
-  g.maxPerHour = num(g.maxPerHour, 6, 0, 120)
+  g.maxPerHour = num(g.maxPerHour, 6, 0, 20)
   g.minRecentMessages = num(g.minRecentMessages, 3, 0, 100)
   g.activeWindowSec = num(g.activeWindowSec, 300, 30, 86400)
   if (!Array.isArray(g.quietHours) || g.quietHours.length !== 2) g.quietHours = DEFAULT_GROUP_POLICY.quietHours
   g.quietHours = g.quietHours.map((h) => num(h, 0, 0, 23))
   if (!isObj(g.overrides)) g.overrides = {}
-  if (!isObj(g.ownerBrief)) g.ownerBrief = { enabled: false, lines: 12, groups: [] }
-  g.ownerBrief.enabled = bool(g.ownerBrief.enabled, false)
-  g.ownerBrief.lines = num(g.ownerBrief.lines, 12, 1, 30)
-  g.ownerBrief.groups = qqList(g.ownerBrief.groups)
   c.voice.autoChance = num(c.voice.autoChance, 0, 0, 1)
   c.voice.autoMaxChars = num(c.voice.autoMaxChars, 80, 1, 500)
   c.stickers.autoChance = num(c.stickers.autoChance, 0.35, 0, 1)
@@ -292,9 +292,9 @@ export function normalize(raw) {
   c.diary.audienceQQs = qqList(c.diary.audienceQQs).slice(0, 200).join('\n')
   c.speakUp.idleMinutes = num(c.speakUp.idleMinutes, 40, 5, 1440)
   c.speakUp.nudge = bool(c.speakUp.nudge, true)
-  c.speakUp.minIntervalMinutes = num(c.speakUp.minIntervalMinutes, 90, 5, 1440)
-  c.speakUp.maxIntervalMinutes = Math.max(c.speakUp.minIntervalMinutes, num(c.speakUp.maxIntervalMinutes, 240, 5, 2880))
-  c.speakUp.maxPerDay = num(c.speakUp.maxPerDay, 3, 0, 4)
+  c.speakUp.minIntervalMinutes = num(c.speakUp.minIntervalMinutes, 60, 5, 1440)
+  c.speakUp.maxIntervalMinutes = Math.max(c.speakUp.minIntervalMinutes, num(c.speakUp.maxIntervalMinutes, 180, 5, 2880))
+  c.speakUp.maxPerDay = num(c.speakUp.maxPerDay, 4, 0, 4)
   c.behaviorGate.ownerProactiveEnabled = bool(c.behaviorGate.ownerProactiveEnabled, false)
   c.behaviorGate.diaryPublishEnabled = bool(c.behaviorGate.diaryPublishEnabled, false)
   c.mood.halfLifeHours = num(c.mood.halfLifeHours, 3, 0.25, 72)
@@ -360,7 +360,7 @@ export function normalize(raw) {
   c.titleFilter.enabled = bool(c.titleFilter.enabled, true)
   c.titleFilter.groups = qqList(c.titleFilter.groups) // 和群白名单同一套规则
   c.titleFilter.title = String(c.titleFilter.title ?? '').replace(/[​-‍﻿]/g, '').trim().slice(0, 30) || '大肥鱼'
-  g.burstMax = num(g.burstMax, 8, 1, 50)
+  g.burstMax = num(g.burstMax, 8, 1, 12)
   g.burstWindowSec = num(g.burstWindowSec, 120, 10, 3600)
   if (!['auto', 'edge', 'windows', 'cosyvoice', 'gptsovits', 'http'].includes(c.voice.engine)) c.voice.engine = 'auto'
   c.voice.songVoice = String(c.voice.songVoice || '').slice(0, 120)
@@ -430,11 +430,131 @@ export function normalize(raw) {
 }
 
 // 面板里不回传原文的字段：路径（几层都行）
-const SECRETS = [['snowluma', 'webuiPassword'], ['snowluma', 'httpToken'], ['snowluma', 'wsToken'], ['imageGen', 'apiKey'], ['song', 'neteaseCookie'], ['bili', 'cookie'], ['bili', 'sessdata'], ['bili', 'biliJct'], ['bridge', 'token']]
-// 扩展模块设置里的密码类字段（模块加载时登记）：['ext', 模块id, 字段]
+const SECRETS = [['snowluma', 'webuiPassword'], ['snowluma', 'httpToken'], ['snowluma', 'wsToken'], ['imageGen', 'apiKey'], ['song', 'neteaseCookie'], ['bili', 'cookie'], ['bili', 'sessdata'], ['bili', 'biliJct'], ['bridge', 'token'], ['memory', 'coreToken'], ['memory', 'adminToken']]
+// 扩展模块设置里的密码类字段：两层授权（Layer 1 静态 Manifest 声明，Layer 2 运行时生命周期激活）
 const extraSecrets = new Map()
-export function registerSecretField(path) { extraSecrets.set(path.join('\u0000'), path) }
-const allSecrets = () => [...SECRETS, ...extraSecrets.values()]
+const staticExtAuth = new Map()
+const activeExtAuth = new Map()
+let extAuthEpoch = 0
+
+const isPublicScalar = (v) => v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+
+export function resetExtAuth() {
+  staticExtAuth.clear()
+  activeExtAuth.clear()
+  for (const k of [...extraSecrets.keys()]) {
+    if (k.startsWith('ext\u0000')) extraSecrets.delete(k)
+  }
+}
+
+export function registerStaticExtAuth(id, { publicFields = [], secrets = [], types = {} } = {}) {
+  const modId = String(id || '')
+  if (!modId) return false
+  const pSet = new Set([...publicFields].filter((f) => typeof f === 'string' && f))
+  const sSet = new Set([...secrets].filter((s) => typeof s === 'string' && s))
+  // 同一字段若同时被归为 Secret，必须剥夺其普通公开资格（最严格分类优先）
+  for (const s of sSet) pSet.delete(s)
+  const fields = new Set([...pSet, ...sSet])
+  if (!fields.size) {
+    staticExtAuth.delete(modId)
+    activeExtAuth.delete(modId)
+    return false
+  }
+  const prev = staticExtAuth.get(modId)
+  const sameDecl = prev
+    && prev.publicFields.size === pSet.size && [...pSet].every((x) => prev.publicFields.has(x))
+    && prev.secrets.size === sSet.size && [...sSet].every((x) => prev.secrets.has(x))
+  if (sameDecl) return true
+  // 声明发生变更：立即撤销旧激活授权，防止过渡期分类漂移（C10-A6）
+  activeExtAuth.delete(modId)
+  extAuthEpoch += 1
+  staticExtAuth.set(modId, { publicFields: pSet, secrets: sSet, fields, types: { ...types }, version: extAuthEpoch })
+  return true
+}
+
+export function activateExtAuth(id) {
+  const modId = String(id || '')
+  const decl = staticExtAuth.get(modId)
+  if (!decl || !decl.fields.size) {
+    activeExtAuth.delete(modId)
+    return false
+  }
+  activeExtAuth.set(modId, {
+    publicFields: new Set(decl.publicFields),
+    secrets: new Set(decl.secrets),
+    fields: new Set(decl.fields),
+    types: { ...decl.types },
+    version: decl.version,
+  })
+  return true
+}
+
+export function revokeExtAuth(id) {
+  const modId = String(id || '')
+  if (!modId) return
+  activeExtAuth.delete(modId)
+}
+
+export function revokeDeletedExtAuth(id) {
+  const modId = String(id || '')
+  if (!modId) return
+  activeExtAuth.delete(modId)
+  staticExtAuth.delete(modId)
+  for (const k of [...extraSecrets.keys()]) {
+    if (k.startsWith(`ext\u0000${modId}\u0000`)) extraSecrets.delete(k)
+  }
+}
+
+export function getEffectiveExtAuth(id) {
+  const modId = String(id || '')
+  const l1 = staticExtAuth.get(modId)
+  const l2 = activeExtAuth.get(modId)
+  if (!l1 || !l2 || !l1.fields.size || !l2.fields.size) return null
+  if (l1.version !== l2.version) return null
+  const secrets = new Set([...l2.secrets].filter((s) => l1.secrets.has(s)))
+  const publicFields = new Set([...l2.publicFields].filter((f) => l1.publicFields.has(f) && !secrets.has(f) && !l1.secrets.has(f) && !l2.secrets.has(f)))
+  const fields = new Set([...publicFields, ...secrets])
+  if (!fields.size) return null
+  return { publicFields, secrets, fields, types: { ...l1.types } }
+}
+
+export function registerSecretField(path) {
+  extraSecrets.set(path.join('\u0000'), path)
+}
+
+export function registerModuleSecrets(def) {
+  if (!def || !def.id) return
+  for (const f of def.settings || []) {
+    if (f && f.type === 'password' && f.key) registerSecretField(['ext', def.id, f.key])
+  }
+}
+
+const activeExtSecretPaths = () => {
+  const out = []
+  for (const id of activeExtAuth.keys()) {
+    const eff = getEffectiveExtAuth(id)
+    if (!eff) continue
+    for (const s of eff.secrets) out.push(['ext', id, s])
+  }
+  return out
+}
+
+const staticExtSecretPaths = () => {
+  const out = []
+  for (const [id, decl] of staticExtAuth.entries()) {
+    for (const s of decl.secrets) out.push(['ext', id, s])
+  }
+  return out
+}
+
+const allSecrets = ({ declaredExtOnly = false } = {}) => {
+  if (declaredExtOnly) return [...SECRETS, ...activeExtSecretPaths()]
+  const merged = new Map()
+  for (const p of [...SECRETS, ...extraSecrets.values(), ...activeExtSecretPaths()]) merged.set(p.join('\u0000'), p)
+  return [...merged.values()]
+}
+
+export const secretConfigPaths = ({ declaredExtOnly = true } = {}) => allSecrets({ declaredExtOnly }).map((path) => path.join('.'))
 const parentOf = (obj, path, create) => {
   let cur = obj
   for (const k of path.slice(0, -1)) {
@@ -444,8 +564,16 @@ const parentOf = (obj, path, create) => {
   return cur
 }
 const getAt = (obj, path) => { const p = parentOf(obj, path, false); return p ? p[path.at(-1)] : undefined }
-// 这些密钥在面板里显示结尾几位（「已保存（结尾 …a1b2）」），方便认出存的是哪一份；完整值不回传
-const HINTED = [['bili', 'sessdata'], ['bili', 'biliJct']]
+export function registerAllSecretsFromConfig(cfg) {
+  const seen = new Map()
+  for (const p of [...SECRETS, ...extraSecrets.values(), ...staticExtSecretPaths(), ...activeExtSecretPaths()]) {
+    seen.set(p.join('\u0000'), p)
+  }
+  for (const path of seen.values()) {
+    const val = getAt(cfg, path)
+    if (typeof val === 'string' && val) registerSecret(val)
+  }
+}
 
 /** 从一串 Cookie 里取某个值（「SESSDATA=xxx; bili_jct=yyy」）。 */
 export function cookieValue(raw, key) {
@@ -484,26 +612,66 @@ const FILE = () => dataDir('config.json')
 /** 在某次更新里新增、会替她公开发东西的功能。以后再加这类功能，把配置键名加到这里。 */
 export const OPT_IN_ON_UPDATE = ['bili', 'douyin']
 
-export function loadConfig() {
-  const raw = readJson(FILE(), {})
+export function loadConfigWithLegacy() {
+  const file = FILE()
+  if (!existsSync(file)) {
+    const dir = dirname(file)
+    const base = basename(file)
+    if (existsSync(dir) && readdirSync(dir).some((name) => name.startsWith(`${base}.corrupt-`))) {
+      throw new Error('[AURABOT_CONFIG_CORRUPT_LOCKED] 检测到历史配置损坏隔离文件，已阻止以默认配置启动；请人工恢复 config.json 后再移除损坏文件')
+    }
+    return { config: normalize({}), raw: {} }
+  }
+  let raw
+  try {
+    raw = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+  } catch (error) {
+    try { renameSync(file, `${file}.corrupt-${Date.now()}`) } catch {}
+    throw new Error(`[AURABOT_CONFIG_CORRUPT] 配置损坏，已停止启动并保留现场：${error.message}`)
+  }
+  if (!isObj(raw)) {
+    try { renameSync(file, `${file}.corrupt-${Date.now()}`) } catch {}
+    throw new Error('[AURABOT_CONFIG_CORRUPT] 配置根必须是对象，已停止启动并保留现场')
+  }
   // 老配置（向导上线前就填好了两个号）直接算向导已完成
-  if (raw && raw.setupDone === undefined && raw.botQQ && raw.ownerQQ) raw.setupDone = true
+  if (raw.setupDone === undefined && raw.botQQ && raw.ownerQQ) raw.setupDone = true
   // 更新插件后新增的、会公开发东西的功能：老用户先关着，等他们自己在面板里打开（新安装照常默认开）
-  if (raw && raw.setupDone) for (const k of OPT_IN_ON_UPDATE) if (raw[k] === undefined) raw[k] = { enabled: false }
-  return normalize(raw)
+  if (raw.setupDone) for (const k of OPT_IN_ON_UPDATE) if (raw[k] === undefined) raw[k] = { enabled: false }
+  return { config: normalize(raw), raw }
 }
 
-export function saveConfig(cfg) {
+export function loadConfig() {
+  return loadConfigWithLegacy().config
+}
+
+export function saveConfig(cfg, { includeCoreKeys = true } = {}) {
   const c = normalize(cfg)
-  writeJson(FILE(), c)
+  const payload = includeCoreKeys ? c : persistablePluginConfig(c)
+  writeJson(FILE(), payload)
+  const readBack = JSON.parse(readFileSync(FILE(), 'utf8').replace(/^\uFEFF/, ''))
+  if (JSON.stringify(readBack) !== JSON.stringify(payload)) throw new Error('[AURABOT_CONFIG_READBACK_MISMATCH] 配置写入后读回不一致')
   return c
 }
 
 /** 给面板看的版本：密码 / token 不回传原文，只告诉有没有填。 */
-export function publicConfig(cfg) {
+export function publicConfig(cfg, { declaredExtOnly = false } = {}) {
   const c = structuredClone(cfg)
-  for (const [g, k] of HINTED) c[g][`${k}Hint`] = c[g][k] ? '…' + String(c[g][k]).slice(-4) : ''
-  for (const path of allSecrets()) {
+  if (declaredExtOnly && c.ext && isObj(c.ext)) {
+    for (const id of Object.keys(c.ext)) {
+      const eff = getEffectiveExtAuth(id)
+      if (!eff || !eff.fields.size) {
+        delete c.ext[id]
+      } else if (isObj(c.ext[id])) {
+        for (const field of Object.keys(c.ext[id])) {
+          if (eff.secrets.has(field)) continue
+          if (!eff.publicFields.has(field) || !isPublicScalar(c.ext[id][field])) {
+            delete c.ext[id][field]
+          }
+        }
+      }
+    }
+  }
+  for (const path of allSecrets({ declaredExtOnly })) {
     const p = parentOf(c, path, false)
     if (!p) continue
     const k = path.at(-1)
@@ -516,7 +684,17 @@ export function publicConfig(cfg) {
 /** 面板保存时：没改的密码字段（空串）保留原值。 */
 export function mergeFromPanel(current, incoming) {
   const next = deepMerge(current, incoming || {})
-  for (const path of allSecrets()) {
+  if (isObj(next.ext)) {
+    for (const id of Object.keys(next.ext)) {
+      if (!isObj(next.ext[id])) continue
+      for (const k of Object.keys(next.ext[id])) {
+        if ((k.endsWith('Set') || k.endsWith('Hint')) && !Object.hasOwn(current?.ext?.[id] || {}, k)) {
+          delete next.ext[id][k]
+        }
+      }
+    }
+  }
+  for (const path of [...allSecrets({ declaredExtOnly: false }), ...staticExtSecretPaths()]) {
     const v = getAt(incoming || {}, path)
     const p = parentOf(next, path, v !== undefined)
     if (!p) continue

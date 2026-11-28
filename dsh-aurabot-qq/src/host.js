@@ -9,13 +9,15 @@
 //
 // ⚠ 安全默认：总开关关、试运行开。不手动打开，一句都不会真的发到 QQ。
 
+import { createHash } from 'node:crypto'
 import { readFileSync, existsSync, writeFileSync, unlinkSync, statSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { loadConfig, saveConfig, publicConfig, mergeFromPanel } from './core/config.js'
+import { loadConfigWithLegacy, saveConfig, publicConfig, mergeFromPanel, secretConfigPaths, registerAllSecretsFromConfig } from './core/config.js'
+import { applyCoreSnapshot, configAuthorityMetadata, corePolicyFromConfig, corePolicyLeavesMatch, failClosedCoreConfig, isCoreEnabled, persistablePluginConfig, splitConfigPatch } from './core/config-authority.js'
 import { createLogger } from './core/logger.js'
 import { registerSecret, redact } from './core/redact.js'
 import { createOneBotClient } from './onebot/client.js'
@@ -24,7 +26,7 @@ import { createHub, workspaceDirOf, assertWorkspaceDirValid } from './chat/hub.j
 import { createLocal, fileOf, toImageBuffer } from './local/local.js'
 import { defaultModel, askModel, modelReasoning, modelVision, clearReasoningCache, clearVisionCache } from './core/llm.js'
 import { mimeOf } from './chat/inbound.js'
-import { dataDir, ensureDir } from './core/store.js'
+import { dataDir, ensureDir, readJson, writeJson } from './core/store.js'
 import { createUpdateChecker, changelogSection } from './core/update.js'
 import { parseCommand, runCommand, createMutes, commandList } from './chat/commands.js'
 import { listPersonas, readPersona, savePersona, deletePersona, currentPersonaText, rulesText, seedPersonas } from './persona/personas.js'
@@ -159,7 +161,57 @@ export function apply(ctx, config = {}) {
   verifyPersonaBeforeStartup()
   const logger = createLogger({ dsh: ctx })
   const log = logger.child('core')
-  let cfg = loadConfig()
+  const loadedConfig = loadConfigWithLegacy()
+  let cfg = loadedConfig.config
+  let persistedPluginConfig = persistablePluginConfig(cfg)
+  const migrationSnapshotFile = () => dataDir('config-migration-snapshot.json')
+  const canonicalJson = (v) => Array.isArray(v) ? `[${v.map(canonicalJson).join(',')}]` : (v && typeof v === 'object' ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(v[k])}`).join(',')}}` : JSON.stringify(v))
+  const migrationDigest = (policy) => createHash('sha256').update(canonicalJson(policy)).digest('hex')
+  const legacyMigrationDigest = (policy) => createHash('sha256').update(JSON.stringify(policy)).digest('hex')
+  const writeMigrationSnapshot = (snap) => {
+    writeJson(migrationSnapshotFile(), snap)
+    const readBack = JSON.parse(readFileSync(migrationSnapshotFile(), 'utf8'))
+    if (readBack?.schemaVersion !== 1 || readBack?.sha256 !== snap.sha256 || canonicalJson(readBack?.policy) !== canonicalJson(snap.policy)) {
+      throw new Error('[AURABOT_MIGRATION_SOURCE_CORRUPT] 迁移快照写入后读回不一致')
+    }
+  }
+  const loadOrCreateMigrationSource = () => {
+    const file = migrationSnapshotFile()
+    if (existsSync(file)) {
+      let parsed
+      try {
+        parsed = JSON.parse(readFileSync(file, 'utf8'))
+      } catch (error) {
+        throw new Error(`[AURABOT_MIGRATION_SOURCE_CORRUPT] 迁移快照损坏：${error.message}`)
+      }
+      if (!parsed || parsed.schemaVersion !== 1 || typeof parsed.sourceVersion !== 'string' || !parsed.sourceVersion
+        || !['pending', 'core_verified', 'completed'].includes(parsed.status)
+        || typeof parsed.policy !== 'object' || parsed.policy === null || Array.isArray(parsed.policy)) {
+        throw new Error('[AURABOT_MIGRATION_SOURCE_CORRUPT] 迁移快照校验失败，拒绝静默使用默认值')
+      }
+      const expectedCanonical = migrationDigest(parsed.policy)
+      if (parsed.sha256 !== expectedCanonical) {
+        if (parsed.sha256 === legacyMigrationDigest(parsed.policy)) {
+          writeMigrationSnapshot({ ...parsed, sha256: expectedCanonical, updatedAt: new Date().toISOString() })
+        } else {
+          throw new Error('[AURABOT_MIGRATION_SOURCE_CORRUPT] 迁移快照校验失败，拒绝静默使用默认值')
+        }
+      }
+      if (parsed.status !== 'completed') return parsed.policy
+    }
+    const extracted = Object.keys(loadedConfig.raw).length ? corePolicyFromConfig(cfg, loadedConfig.raw) : {}
+    if (Object.keys(extracted).length > 0) {
+      const now = new Date().toISOString()
+      const snap = { schemaVersion: 1, sourceVersion: VERSION, status: 'pending', sha256: migrationDigest(extracted), policy: extracted, createdAt: now, updatedAt: now }
+      writeMigrationSnapshot(snap)
+      return extracted
+    }
+    return null
+  }
+  let legacyCorePolicy = loadOrCreateMigrationSource()
+  let coreSnapshot = null
+  let coreState = { status: 'unavailable', source: 'unavailable', revision: null, fetchedAt: null, error: 'Core 策略尚未加载' }
+  let lastCorePolicyFetchAt = 0
   // G-02: 启动自检 workspaceDir（Fail-Closed），严禁未配置或指向用户主目录（C:\Users\*）等外部旧路径
   const wsDir = workspaceDirOf(cfg)
   assertWorkspaceDirValid(wsDir)
@@ -168,13 +220,25 @@ export function apply(ctx, config = {}) {
   let bridge = null
   const getConfig = () => cfg
   const resolveIdentityScope = createIdentityResolver(getConfig)
-  const secrets = () => { for (const k of ['webuiPassword', 'httpToken', 'wsToken']) registerSecret(cfg.snowluma[k]); registerSecret(cfg.imageGen.apiKey); registerSecret(cfg.bridge.token) }
+  const secrets = () => {
+    registerAllSecretsFromConfig(cfg)
+    for (const k of ['webuiPassword', 'httpToken', 'wsToken']) registerSecret(cfg.snowluma[k])
+    registerSecret(cfg.imageGen.apiKey)
+    registerSecret(cfg.bridge.token)
+    registerSecret(cfg.memory?.coreToken)
+    registerSecret(cfg.memory?.adminToken)
+  }
   const setConfig = (next) => {
     const before = cfg
+    if (isCoreEnabled(cfg) && !coreSnapshot) throw new Error('[CORE_CONFIG_UNAVAILABLE] Core 配置真源不可用，拒绝持久化设置')
+    if (JSON.stringify(corePolicyFromConfig(next)) !== JSON.stringify(corePolicyFromConfig(before)) || String(next.ownerQQ || '') !== String(before.ownerQQ || '')) {
+      throw new Error('[CORE_POLICY_WRITE_FORBIDDEN] 业务配置必须通过 Core 权威写入入口修改')
+    }
     if (next.workspaceDir !== undefined) {
       assertWorkspaceDirValid(workspaceDirOf(next))
     }
-    cfg = saveConfig(next)
+    cfg = saveConfig(next, { includeCoreKeys: false })
+    persistedPluginConfig = persistablePluginConfig(cfg)
     // 改机器人号后旧连接的核对结果立刻失效，必须重新核对才能处理消息或完成向导。
     if (before.botQQ !== cfg.botQQ) {
       wrongAccount = ''
@@ -203,7 +267,6 @@ export function apply(ctx, config = {}) {
       : '')
   })
   variable('aurabot_rules_social', () => rewrite('rules', rulesText('social', cfg, rulesOpts('social')), 'social'))
-  variable('aurabot_core_identity', () => '')
 
   // ---------- QQ 网关 ----------
   const snowluma = createSnowLumaManager({
@@ -411,7 +474,7 @@ export function apply(ctx, config = {}) {
       const cmd = parseCommand(msg.text, mods.commands())
       if (!cmd) return null
       if (cmd.ext) return String((await cmd.ext.run(cmd.arg, msg)) ?? '')
-      const result = await runCommand(cmd, msg, { getConfig, setConfig, mutes, hub, mood: use('mood'), memory: use('memory'), qzone: use('diary'), song: use('song'), listModels, defaultModel: () => defaultModel(ctx, { model: {} }), extraCommands: mods.commands() })
+      const result = await runCommand(cmd, msg, { getConfig, setConfig, updateCoreConfig: (patchOrBuilder) => updateCoreBusinessConfig(patchOrBuilder), mutes, hub, mood: use('mood'), memory: use('memory'), qzone: use('diary'), song: use('song'), listModels, defaultModel: () => defaultModel(ctx, { model: {} }), extraCommands: mods.commands() })
       // 控制指令（/track pause、/silent 等）会改变主动行为前提，立即让行为上下文失效
       try { behaviorContext?.invalidate?.() } catch (error) {}
       return result
@@ -515,9 +578,11 @@ export function apply(ctx, config = {}) {
     defaultModel: () => defaultModel(ctx, { model: {} }),
     http: { body: readBody, raw: readRaw, query, send },
     personas: { list: listPersonas, read: readPersona, current: () => currentPersonaText(cfg.persona.current) },
-    getConfig, setConfig,
+    getConfig, setConfig, updateCoreConfig: (patchOrBuilder) => updateCoreBusinessConfig(patchOrBuilder),
   }
-  mods = createModules({ ctx, core, getConfig, setConfig, logger, version: VERSION, builtins: BUILTINS })
+  mods = createModules({ ctx, core, getConfig, setConfig, updateCoreConfig: (patchOrBuilder) => updateCoreBusinessConfig(patchOrBuilder), logger, version: VERSION, builtins: BUILTINS })
+  mods.registerAllSecrets?.()
+  secrets()
   bridge = createBridge({
     ctx, getConfig, setConfig, hub, mods,
     log: logger.child('bridge'),
@@ -773,7 +838,133 @@ export function apply(ctx, config = {}) {
     return () => { for (const off of offs) { try { if (typeof off === 'function') off() } catch (error) {} } }
   }, 'aurabot: agent pre-step 熔断保护')
 
-  const booted = mods.boot()
+  const coreCacheFile = () => dataDir('core-policy-cache.json')
+
+  function adoptCoreSnapshot(snapshot, { source, status, error = '', fetchedAt = null }) {
+    const before = cfg
+    const previousOwner = cfg.ownerQQ
+    coreSnapshot = snapshot
+    cfg = applyCoreSnapshot(cfg, snapshot)
+    coreState = { status, source, revision: snapshot.revision, fetchedAt: fetchedAt || new Date().toISOString(), error }
+    secrets()
+    if (previousOwner && previousOwner !== cfg.ownerQQ) log.warn('Core 主人身份与 Plugin 旧配置不一致，已以 Core 权威为准')
+    if (before.model?.provider !== cfg.model?.provider || before.model?.model !== cfg.model?.model) { clearReasoningCache(); clearVisionCache() }
+    mods?.emit('config', cfg, before)
+  }
+
+  function coreConfigUnavailable(response) {
+    const status = response?.status || 0
+    if (status === 401 || status === 403) return 'Core 配置权限不足'
+    if (status === 0 || status >= 500) return 'Core 暂时离线或服务异常'
+    return response?.data?.error || response?.error || 'Core 策略不可用'
+  }
+
+  async function refreshCorePolicy({ force = false } = {}) {
+    if (!force && Date.now() - lastCorePolicyFetchAt < 5000) return coreState.status === 'core'
+    lastCorePolicyFetchAt = Date.now()
+    const client = use('memory')?.client
+    if (!client?.getConfig) {
+      coreSnapshot = null
+      coreState = { status: 'unavailable', source: 'unavailable', revision: null, fetchedAt: null, error: 'Memory Core 客户端不可用' }
+      if (isCoreEnabled(cfg)) cfg = failClosedCoreConfig(cfg)
+      return false
+    }
+    const response = await client.getConfig().catch((error) => ({ ok: false, error: error.message }))
+    const snapshot = response?.data
+    if (response?.ok && snapshot?.ok === true && snapshot.authority === 'memory-core') {
+      try {
+        const fetchedAt = new Date().toISOString()
+        adoptCoreSnapshot(snapshot, { source: 'core', status: 'core', fetchedAt })
+        try {
+          writeJson(coreCacheFile(), {
+            ...snapshot,
+            _cacheMeta: { coreUrl: cfg.memory?.coreUrl || '', identityId: snapshot.identity?.identityId || null, revision: snapshot.revision, cachedAt: fetchedAt },
+          })
+        } catch (error) { log.warn('Core 策略缓存写入失败：', error.message) }
+        return true
+      } catch (error) {
+        coreSnapshot = null
+        coreState = { status: 'invalid-snapshot', source: 'core', revision: null, fetchedAt: null, error: error.message }
+        if (isCoreEnabled(cfg)) cfg = failClosedCoreConfig(cfg)
+        return false
+      }
+    }
+    const cached = readJson(coreCacheFile(), null)
+    const currentCoreUrl = cfg.memory?.coreUrl || ''
+    const cacheCoreUrl = cached?._cacheMeta?.coreUrl ?? ''
+    if (cached?.ok === true && cached.authority === 'memory-core' && cacheCoreUrl === currentCoreUrl) {
+      try {
+        const { _cacheMeta, ...cleanCached } = cached
+        adoptCoreSnapshot(cleanCached, { source: 'core-cache', status: 'stale', error: coreConfigUnavailable(response), fetchedAt: _cacheMeta?.cachedAt || cleanCached.updatedAt || null })
+        return false
+      } catch (error) {
+        coreState = { status: 'invalid-cache', source: 'core-cache', revision: null, fetchedAt: null, error: error.message }
+      }
+    }
+    coreSnapshot = null
+    coreState = { status: 'unavailable', source: 'unavailable', revision: null, fetchedAt: null, error: coreConfigUnavailable(response) }
+    if (isCoreEnabled(cfg)) cfg = failClosedCoreConfig(cfg)
+    return false
+  }
+
+  async function updateCorePolicy(patch, mode = 'merge', { expectedRevision = null } = {}) {
+    if (coreState.status !== 'core' || !coreSnapshot) return { ok: false, status: 503, error: 'CORE_CONFIG_UNAVAILABLE', message: 'Core 配置当前离线或权限不足，未保存任何设置' }
+    const client = use('memory')?.client
+    if (!client?.updateConfig) return { ok: false, status: 503, error: 'CORE_CONFIG_UPDATE_UNSUPPORTED', message: '当前 Core 不支持配置更新' }
+    const rev = mode === 'migrate' ? (expectedRevision ?? coreState.revision) : expectedRevision
+    if (mode === 'merge' && (typeof rev !== 'string' || !rev)) {
+      return { ok: false, status: 422, error: 'CONFIG_POLICY_REVISION_REQUIRED', message: '缺少配置 Revision，拒绝写入 Core' }
+    }
+    const response = await client.updateConfig({ patch, mode, expectedRevision: rev }).catch((error) => ({ ok: false, status: 0, error: error.message }))
+    if (!response?.ok || response?.data?.ok !== true) {
+      await refreshCorePolicy({ force: true }).catch(() => {})
+      const status = response?.status || 503
+      const error = response?.data?.error || response?.error || 'CORE_CONFIG_UPDATE_FAILED'
+      const message = response?.data?.message || (status === 401 || status === 403
+        ? 'Core 配置权限不足，未保存任何设置'
+        : status === 409
+          ? '配置已被其他会话修改，请重新读取权威状态后再保存'
+          : status === 0 || status >= 500
+            ? 'Core 配置当前离线或服务异常，未保存任何设置'
+            : error)
+      return { ok: false, status, error, message }
+    }
+    const postRevision = response.data?.revision || null
+    const readBack = await refreshCorePolicy({ force: true })
+    if (!readBack || coreState.status !== 'core') return { ok: false, status: 503, error: 'CORE_CONFIG_READBACK_FAILED', message: 'Core 保存请求已返回成功，但权威读回失败；Plugin 设置未保存，请重新读取核对' }
+    if (mode === 'merge') {
+      const matched = corePolicyLeavesMatch(coreSnapshot.policy, patch)
+      if (!matched) {
+        if (postRevision && coreState.revision !== postRevision) {
+          return { ok: false, status: 409, error: 'CORE_CONFIG_CONCURRENT_OVERWRITE', postRevision, revision: coreState.revision, message: '写入后检测到并发修改覆盖了目标字段，请基于最新配置重试' }
+        }
+        return { ok: false, status: 502, error: 'CORE_CONFIG_READBACK_MISMATCH', message: 'Core 保存后读回内容与提交不一致，请重新读取核对' }
+      }
+      if (postRevision && coreState.revision !== postRevision) {
+        return { ok: true, concurrentChange: true, postRevision, revision: coreState.revision, readBack: true }
+      }
+    }
+    return { ok: true, revision: coreState.revision, readBack: true }
+  }
+
+  async function updateCoreBusinessConfig(patchOrBuilder) {
+    if (!isCoreEnabled(cfg)) return { ok: false, status: 503, error: 'CORE_CONFIG_UNAVAILABLE', message: 'Core 配置未启用或不可用，未保存任何设置' }
+    const refreshed = await refreshCorePolicy({ force: true })
+    if (!refreshed || coreState.status !== 'core' || !coreSnapshot) {
+      return { ok: false, status: 503, error: 'CORE_CONFIG_UNAVAILABLE', message: 'Core 配置当前离线或权限不足，未保存任何设置' }
+    }
+    const expectedRevision = coreState.revision
+    const patch = typeof patchOrBuilder === 'function' ? patchOrBuilder(cfg) : patchOrBuilder
+    if (!patch || !Object.keys(patch).length) return { ok: true, unchanged: true, revision: expectedRevision }
+    return updateCorePolicy(patch, 'merge', { expectedRevision })
+  }
+
+  const booted = mods.boot().then(async () => {
+    mods.registerAllSecrets?.()
+    secrets()
+    if (isCoreEnabled(cfg) && !use('memory')) throw new Error('[MEMORY_CORE_REQUIRED] 记忆模块启动失败，Plugin 拒绝带病运行')
+    if (isCoreEnabled(cfg)) await refreshCorePolicy({ force: true })
+  })
   booted.then(() => bridge.refresh())
 
   // AURABOT-INBOUND-CONTINUITY-002: 初始化断线自愈管理器并挂载 Spool 崩溃恢复
@@ -809,6 +1000,7 @@ export function apply(ctx, config = {}) {
 
   // ---------- 启动 / 看门狗 ----------
   async function watchdog() {
+    if (isCoreEnabled(cfg)) await refreshCorePolicy()
     if (!cfg.enabled) {
       if (onebot.state !== 'stopped') onebot.stop()
       return
@@ -863,11 +1055,13 @@ export function apply(ctx, config = {}) {
     }
     const diary = use('diary')
     const memory = use('memory')
+    const effectivePublic = publicConfig(cfg, { declaredExtOnly: true })
     return {
       ok: true,
       version: VERSION,
       apiVersion: API_VERSION,
-      config: publicConfig(cfg),
+      config: effectivePublic,
+      configAuthority: configAuthorityMetadata({ cfg, coreState, persistedCore: coreSnapshot || {}, hostConfig: config, publicEffective: effectivePublic, publicPersisted: publicConfig(persistedPluginConfig, { declaredExtOnly: true }), secretPaths: secretConfigPaths() }),
       onebot: { state: onebotState, login, endpoint: { httpUrl: endpoint().httpUrl, wsUrl: endpoint().wsUrl }, problem: onebotState === 'connected' && loginOk ? '' : await connectionProblem() },
       snowluma: { ...inst, running, consented: await consented(running), owns: snowluma.ownsProcess, lastAttach: snowluma.lastAttach, downloadPage: DOWNLOAD_PAGE, webui: snowluma.webuiUrl() },
       stats: hub.stats(),
@@ -876,7 +1070,7 @@ export function apply(ctx, config = {}) {
       stickers: { count: stickers.library().items.length },
       diary: diary ? { next: diary.nextTime(), last: diary.history()[0] || null } : { next: 0, last: null },
       speakUp: use('speakup')?.state?.() ?? { count: 0 },
-      memory: { lastConsolidate: memory?.lastConsolidate?.() ?? 0 },
+      memory: { lastConsolidate: memory?.lastConsolidate?.() ?? 0, authority: coreSnapshot ? 'core' : 'unavailable', editable: false },
       avatar: avatarInfo(),
       voice: { edgeInstalled: use('voice')?.edgeInstalled?.() ?? false },
       song: use('song')?.status?.() ?? null,
@@ -893,11 +1087,35 @@ export function apply(ctx, config = {}) {
 
   route('/save', async (req) => {
     const body = await readBody(req)
+    const patchBody = body && typeof body.patch === 'object' && body.patch !== null && !Array.isArray(body.patch) ? body.patch : body
+    const expectedRevision = typeof body?.expectedRevision === 'string' ? body.expectedRevision : null
+    if (isCoreEnabled(cfg) && !coreSnapshot) {
+      const unavailable = { ok: false, status: 503, error: 'CORE_CONFIG_UNAVAILABLE', message: 'Core 配置当前离线或权限不足，未保存任何设置' }
+      return { ...(await overview()), ok: false, status: 503, error: unavailable.error, message: unavailable.message, saveVerification: { ok: false, stage: 'core_unavailable', core: unavailable, plugin: { ok: false, skipped: true }, readBack: false } }
+    }
     const before = cfg
+    const { core, plugin } = splitConfigPatch(patchBody)
+    const changedCore = Object.fromEntries(Object.entries(core).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key])))
+    let coreSave = null
+    if (Object.keys(changedCore).length) {
+      if (!expectedRevision) {
+        const missing = { ok: false, status: 422, error: 'CONFIG_POLICY_REVISION_REQUIRED', message: '缺少草稿来源 Revision，拒绝保存 Core 配置' }
+        return { ...(await overview()), ok: false, status: 422, error: missing.error, message: missing.message, saveVerification: { ok: false, stage: 'revision_required', core: missing, plugin: { ok: false, skipped: true }, readBack: false } }
+      }
+      coreSave = await updateCorePolicy(changedCore, 'merge', { expectedRevision })
+      if (!coreSave.ok) {
+        const stage = coreSave.status === 409 ? 'conflict' : coreSave.error === 'CORE_CONFIG_READBACK_FAILED' || coreSave.error === 'CORE_CONFIG_READBACK_MISMATCH' ? 'core_readback' : 'core_write'
+        return { ...(await overview()), ok: false, status: coreSave.status, error: coreSave.error, message: coreSave.message || 'Core 配置保存失败', saveVerification: { ok: false, stage, core: coreSave, plugin: { ok: false, skipped: true }, readBack: false } }
+      }
+    }
     // 控制台密码不能只改配置（SnowLuma 那边还是旧的）：拿出来单独去 SnowLuma 改
-    const newPw = typeof body?.snowluma?.webuiPassword === 'string' ? body.snowluma.webuiPassword : ''
-    if (body?.snowluma) delete body.snowluma.webuiPassword
-    setConfig(mergeFromPanel(cfg, body))
+    const newPw = typeof patchBody?.snowluma?.webuiPassword === 'string' ? patchBody.snowluma.webuiPassword : ''
+    if (plugin.snowluma) delete plugin.snowluma.webuiPassword
+    try {
+      setConfig(mergeFromPanel(cfg, plugin))
+    } catch (error) {
+      return { ...(await overview()), ok: false, message: 'Core 策略已保存，但 Plugin 设置持久化失败：' + redact(error.message), saveVerification: { ok: false, stage: 'plugin_write', core: coreSave || { ok: true, skipped: true }, plugin: { ok: false, error: redact(error.message) }, readBack: Boolean(coreSave?.readBack) } }
+    }
     let pw = null
     if (newPw && newPw !== before.snowluma.webuiPassword) pw = await snowluma.setPassword(newPw)
     const changedConn = before.gateway !== cfg.gateway || ['httpUrl', 'wsUrl', 'httpToken', 'wsToken', 'dir'].some((k) => before.snowluma[k] !== cfg.snowluma[k])
@@ -910,8 +1128,87 @@ export function apply(ctx, config = {}) {
     if (before.enabled && !cfg.enabled) onebot.stop()
     log.info(`设置已保存｜总开关 ${cfg.enabled ? '开' : '关'}｜试运行 ${cfg.dryRun ? '开' : '关'}`)
     await mods.sync().catch(() => {})
-    if (pw && !pw.ok) return { ...(await overview()), ok: false, message: '其他设置保存了，但控制台密码没改：' + pw.message }
-    return { ...(await overview()), message: '保存好了' + (pw ? '，' + pw.message : '') }
+    const saveVerification = { ok: true, stage: 'verified', core: coreSave || { ok: true, skipped: true }, plugin: { ok: true, persisted: true }, readBack: true, readBackAt: new Date().toISOString() }
+    if (pw && !pw.ok) return { ...(await overview()), ok: false, message: '其他设置保存了，但控制台密码没改：' + pw.message, saveVerification: { ...saveVerification, ok: false, stage: 'snowluma_password' } }
+    return { ...(await overview()), message: (coreSave ? '保存好了，已真实读回 Core 与 Plugin 有效配置' : '保存好了，已真实读回 Plugin 有效配置') + (pw ? '，' + pw.message : ''), saveVerification }
+  })
+
+  route('/config/authority', async (req) => {
+    if (query(req).force === '1' && isCoreEnabled(cfg)) await refreshCorePolicy({ force: true })
+    return { ok: true, configAuthority: (await overview()).configAuthority }
+  })
+  route('/config/refresh', async () => {
+    const ok = isCoreEnabled(cfg) ? await refreshCorePolicy({ force: true }) : true
+    return { ...(await overview()), ok, refreshed: true }
+  })
+  route('/config/migrate', async () => {
+    if (!legacyCorePolicy || !Object.keys(legacyCorePolicy).length) return { ok: false, message: '没有可迁移的 Plugin 旧策略' }
+    const preOk = await refreshCorePolicy({ force: true })
+    if (!preOk || coreState.status !== 'core' || !coreSnapshot) {
+      return { ok: false, status: 503, error: 'CORE_CONFIG_UNAVAILABLE', message: 'Core 配置当前离线或权限不足，迁移未执行' }
+    }
+    const client = use('memory')?.client
+    if (!client?.updateConfig || !client?.getConfig) {
+      return { ok: false, status: 503, error: 'CORE_CONFIG_UPDATE_UNSUPPORTED', message: '当前 Core 不支持配置迁移' }
+    }
+    const preSnapshot = structuredClone(coreSnapshot)
+    const preTouched = Array.isArray(preSnapshot.touched) ? preSnapshot.touched : []
+    const isTouchedBefore = (path) => preTouched.some((item) => item === path || item.startsWith(`${path}.`) || path.startsWith(`${item}.`))
+    const getAtPath = (obj, path) => path.split('.').reduce((acc, k) => (acc && typeof acc === 'object' ? acc[k] : undefined), obj)
+    const leafList = (val, prefix = '') => {
+      if (!val || typeof val !== 'object' || Array.isArray(val) || !Object.keys(val).length) return [prefix]
+      return Object.entries(val).flatMap(([k, v]) => leafList(v, prefix ? `${prefix}.${k}` : k))
+    }
+
+    const postRes = await client.updateConfig({ patch: legacyCorePolicy, mode: 'migrate', expectedRevision: preSnapshot.revision }).catch((error) => ({ ok: false, status: 0, error: error.message }))
+    const postData = postRes?.data
+    if (!postRes?.ok || postData?.ok !== true || typeof postData.revision !== 'string' || !postData.policy) {
+      await refreshCorePolicy({ force: true }).catch(() => {})
+      return { ok: false, status: postRes?.status || 503, error: postData?.error || postRes?.error || 'CORE_MIGRATE_FAILED', message: postData?.message || 'Core 迁移写入失败，已保留迁移来源' }
+    }
+
+    const postTouched = Array.isArray(postData.touched) ? postData.touched : []
+    const isTouchedAfter = (path) => postTouched.some((item) => item === path || item.startsWith(`${path}.`) || path.startsWith(`${item}.`))
+    for (const path of leafList(legacyCorePolicy).filter(Boolean)) {
+      if (isTouchedBefore(path)) {
+        if (canonicalJson(getAtPath(postData.policy, path)) !== canonicalJson(getAtPath(preSnapshot.policy, path))) {
+          return { ok: false, status: 502, error: 'CORE_MIGRATE_OVERWROTE_TOUCHED', message: `迁移异常：已触碰字段 ${path} 被覆盖，已保留迁移来源` }
+        }
+      } else {
+        if (canonicalJson(getAtPath(postData.policy, path)) !== canonicalJson(getAtPath(legacyCorePolicy, path)) || !isTouchedAfter(path)) {
+          return { ok: false, status: 502, error: 'CORE_MIGRATE_POST_MISMATCH', message: `迁移提交回执核验失败：字段 ${path} 未达到目标值，已保留迁移来源` }
+        }
+      }
+    }
+
+    const getRes = await client.getConfig().catch((error) => ({ ok: false, status: 0, error: error.message }))
+    const getData = getRes?.data
+    if (!getRes?.ok || getData?.ok !== true || getData.authority !== 'memory-core') {
+      return { ok: false, status: 503, error: 'CORE_MIGRATE_READBACK_FAILED', message: 'Core 迁移已提交，但后续读取核验失败，已保留迁移来源等待对账' }
+    }
+    if (getData.revision !== postData.revision) {
+      adoptCoreSnapshot(getData, { source: 'core', status: 'core' })
+      return { ok: false, status: 409, error: 'CORE_MIGRATE_REVISION_CHANGED', message: '迁移提交后检测到并发变更，已保留迁移来源等待对账', postRevision: postData.revision, getRevision: getData.revision }
+    }
+    if (canonicalJson(getData.policy) !== canonicalJson(postData.policy)
+      || canonicalJson([...(getData.touched || [])].sort()) !== canonicalJson([...postTouched].sort())) {
+      return { ok: false, status: 502, error: 'CORE_MIGRATE_READBACK_MISMATCH', message: 'Core 读回的 policy 或 touched 与迁移回执不一致，已保留迁移来源' }
+    }
+    adoptCoreSnapshot(getData, { source: 'core', status: 'core' })
+
+    const snapFile = migrationSnapshotFile()
+    if (existsSync(snapFile)) {
+      const existing = readJson(snapFile, null)
+      if (existing) writeMigrationSnapshot({ ...existing, status: 'core_verified', updatedAt: new Date().toISOString() })
+    }
+    try {
+      setConfig(cfg)
+    } catch (error) {
+      return { ok: false, status: 500, error: 'PLUGIN_CONFIG_PERSIST_FAILED', message: 'Core 迁移已核验，但 Plugin 落盘失败，已保留迁移来源：' + redact(error.message) }
+    }
+    legacyCorePolicy = null
+    if (existsSync(snapFile)) try { unlinkSync(snapFile) } catch {}
+    return { ok: true, message: '旧策略已按未触碰字段幂等迁移，Core 与 Plugin 均已读回核验', revision: getData.revision }
   })
 
   route('/logs', async (req) => {
@@ -950,7 +1247,7 @@ export function apply(ctx, config = {}) {
   })
   route('/snowluma/reset-password', async () => snowluma.resetPassword())
   // 控制台密码：看一眼（打开 SnowLuma 自己的控制台要用）、自己设一个
-  route('/snowluma/password', async () => ({ ok: true, password: snowluma.password(), auto: cfg.snowluma.passwordAuto }))
+  route('/snowluma/password', async () => ({ ok: true, passwordSet: Boolean(snowluma.password()), auto: cfg.snowluma.passwordAuto }))
   route('/snowluma/set-password', async (req) => snowluma.setPassword(String((await readBody(req)).password || '')))
   route('/setup/done', async (req) => {
     const body = await readBody(req)
@@ -1034,9 +1331,10 @@ export function apply(ctx, config = {}) {
   route('/persona/use', async (req) => {
     const b = await readBody(req)
     if (!readPersona(b.id)) return { ok: false, message: '没有这个人格' }
-    setConfig({ ...cfg, persona: { current: b.id } })
+    const result = await updateCoreBusinessConfig({ persona: { current: b.id } })
+    if (!result.ok) return { ok: false, status: result.status, error: result.error, message: result.message || 'Core 配置保存失败' }
     log.info(`切换人格 → ${b.id}`)
-    return { ok: true, current: b.id, message: '切换好了，下一轮回复起生效' }
+    return { ...(await overview()), message: '切换好了，已由 Core 保存并读回，下一轮回复起生效' }
   })
   // 人格页「AI 润色」：只改面板上这一节的文字，不保存；用不用由主人在面板里选
   route('/persona/polish', async (req) => {
@@ -1192,8 +1490,8 @@ export function apply(ctx, config = {}) {
   })
 
   // 联动
-  route('/bridge/token', async () => ({ ok: true, token: cfg.bridge.http ? bridge.ensureToken() : '' }))
-  route('/bridge/token/reset', async () => ({ ok: true, token: bridge.resetToken(), message: '换了新密钥，旧的立刻失效' }))
+  route('/bridge/token', async () => ({ ok: true, tokenSet: Boolean(cfg.bridge.http && bridge.ensureToken()) }))
+  route('/bridge/token/reset', async () => { bridge.resetToken(); return { ok: true, tokenSet: true, message: '换了新密钥，旧的立刻失效；密钥不会回传面板' } })
   route('/bridge/examples', async (req) => ({ ok: true, ...bridge.examples(String(query(req).base || 'http://127.0.0.1:端口')) }))
   // 开放接口：都要带密钥
   const open = (path, fn) => route('/open' + path, async (req) => {
@@ -1275,7 +1573,7 @@ export function apply(ctx, config = {}) {
   log.info(`Aurabot v${VERSION} 已加载｜总开关 ${cfg.enabled ? '开' : '关'}｜试运行 ${cfg.dryRun ? '开' : '关'}｜工作区 ${workspaceDirOf(cfg)}`)
 
   const apiInstance = {
-    hub, onebot, snowluma, getConfig, setConfig, logger, modules: mods, bridge, ready: booted,
+    hub, onebot, snowluma, getConfig, setConfig, updateCoreConfig: updateCoreBusinessConfig, logger, modules: mods, bridge, ready: booted,
     get stickers() { return use('stickers') },
     get qzone() { return use('diary') },
     get mood() { return use('mood') },

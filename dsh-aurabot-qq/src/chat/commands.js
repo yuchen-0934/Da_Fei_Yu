@@ -121,15 +121,28 @@ export function createMutes() {
  * @param {object} deps { getConfig, setConfig, mutes, hub, mood, memory, qzone, onebot }
  */
 export async function runCommand(cmd, msg, deps) {
-  const { getConfig, setConfig, mutes, hub, mood, memory, qzone } = deps
+  const { getConfig, setConfig, updateCoreConfig, mutes, hub, mood, memory, qzone } = deps
   const cfg = getConfig()
   const inGroup = msg.kind === 'group'
   const here = inGroup ? '这个群' : '这里'
-  const setGroup = (patch) => {
+  const ownerRequired = new Set(['quiet', 'chatty', 'normal', 'model', 'on', 'off'])
+  if (ownerRequired.has(cmd.name) && cfg.ownerQQ && String(msg.userId || '') !== String(cfg.ownerQQ)) {
+    return '只有主人才能修改配置哦'
+  }
+  const setGroup = async (patch) => {
+    if (typeof updateCoreConfig === 'function') {
+      return updateCoreConfig((latestCfg) => {
+        const overrides = { ...(latestCfg.group?.overrides || {}) }
+        if (patch === null) delete overrides[msg.groupId]
+        else overrides[msg.groupId] = { ...(overrides[msg.groupId] || {}), ...patch }
+        return { group: { overrides } }
+      })
+    }
     const overrides = { ...(cfg.group.overrides || {}) }
     if (patch === null) delete overrides[msg.groupId]
     else overrides[msg.groupId] = { ...(overrides[msg.groupId] || {}), ...patch }
     setConfig({ ...cfg, group: { ...cfg.group, overrides } })
+    return { ok: true }
   }
   switch (cmd.name) {
     case 'help':
@@ -146,18 +159,24 @@ export async function runCommand(cmd, msg, deps) {
       mood?.nudge?.(4, '主人让她回来说话')
       if (inGroup) hub.joinTopic?.(msg.groupId)
       return inGroup ? '我回来啦' : '在呢'
-    case 'quiet':
+    case 'quiet': {
       if (!inGroup) return '这个命令要在群里用'
-      setGroup({ interjectChance: 0 })
+      const res = await setGroup({ interjectChance: 0 })
+      if (!res?.ok) return `设置失败：${res?.message || 'Core 不可用'}`
       return '好，这个群里没人叫我我就不插话'
-    case 'chatty':
+    }
+    case 'chatty': {
       if (!inGroup) return '这个命令要在群里用'
-      setGroup({ interjectChance: 0.4, minRelevance: 0.1 })
+      const res = await setGroup({ interjectChance: 0.4, minRelevance: 0.1 })
+      if (!res?.ok) return `设置失败：${res?.message || 'Core 不可用'}`
       return '好耶，那我在这个群多说两句'
-    case 'normal':
+    }
+    case 'normal': {
       if (!inGroup) return '这个命令要在群里用'
-      setGroup(null)
+      const res = await setGroup(null)
+      if (!res?.ok) return `设置失败：${res?.message || 'Core 不可用'}`
       return '好，按平常的样子来'
+    }
     case 'status': {
       const st = hub.stats()
       const mu = mutes.until(msg.chatId)
@@ -203,7 +222,12 @@ export async function runCommand(cmd, msg, deps) {
         return head + '\n' + list.slice(0, 20).map((m, i) => `${i + 1}. ${label(m)}${cur && m.provider === cur.provider && m.model === cur.model ? '  ← 当前' : ''}`).join('\n') + '\n发 /model 序号 换，/model 默认 跟随 DSH'
       }
       if (/^(默认|default|auto|跟随)$/i.test(cmd.arg)) {
-        setConfig({ ...cfg, model: { ...cfg.model, provider: '', model: '' } })
+        if (typeof updateCoreConfig === 'function') {
+          const res = await updateCoreConfig({ model: { provider: '', model: '' } })
+          if (!res?.ok) return `切换失败：${res?.message || 'Core 不可用'}`
+        } else {
+          setConfig({ ...cfg, model: { ...cfg.model, provider: '', model: '' } })
+        }
         return '好，换回跟随 DSH 的默认模型，下一句起生效'
       }
       const n = Number.parseInt(cmd.arg, 10)
@@ -211,7 +235,12 @@ export async function runCommand(cmd, msg, deps) {
       const hit = String(n) === cmd.arg ? list[n - 1]
         : list.find((m) => m.model.toLowerCase() === q || String(m.name).toLowerCase() === q) || list.find((m) => m.model.toLowerCase().includes(q) || String(m.name).toLowerCase().includes(q))
       if (!hit) return `没找到「${cmd.arg}」这个模型，发 /model 看列表`
-      setConfig({ ...cfg, model: { ...cfg.model, provider: hit.provider, model: hit.model } })
+      if (typeof updateCoreConfig === 'function') {
+        const res = await updateCoreConfig({ model: { provider: hit.provider, model: hit.model } })
+        if (!res?.ok) return `切换失败：${res?.message || 'Core 不可用'}`
+      } else {
+        setConfig({ ...cfg, model: { ...cfg.model, provider: hit.provider, model: hit.model } })
+      }
       return `好，换成 ${label(hit)} 了，下一句起生效`
     }
     case 'sing': {

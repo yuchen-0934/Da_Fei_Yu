@@ -520,6 +520,7 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
       { id: 'douyin', label: '抖音', flag: 'douyin.enabled' },
       { id: 'local', label: '本地接口' },
       { id: 'modules', label: '扩展' },
+      { id: 'config', label: '配置权威' },
       { id: 'logs', label: '日志' },
     ]
     // 内置标签页属于哪个模块：模块都没在跑就不显示这一页
@@ -533,7 +534,7 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
       { id: 'self', label: '人设', icon: 'M12 12.5a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5zM4.5 20.5c.9-3.6 3.9-5.5 7.5-5.5s6.6 1.9 7.5 5.5', tabs: ['persona', 'group', 'speakup', 'mood'] },
       { id: 'express', label: '表达', icon: 'M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.4A8 8 0 1 1 20.5 11.5zM9 13.2s1.1 1.5 3 1.5 3-1.5 3-1.5M9.5 9.6h.01M14.5 9.6h.01', tabs: ['voice', 'stickers', 'imagegen', 'song'] },
       { id: 'platform', label: '平台', icon: 'M3.5 6.5h17v11h-17zM10.5 9.8v4.4l3.8-2.2z', tabs: ['diary', 'bili', 'douyin'] },
-      { id: 'system', label: '系统', icon: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1M15 5v4M9 10v4M17 15v4', tabs: ['connect', 'model', 'access', 'local', 'modules', 'logs'] },
+      { id: 'system', label: '系统', icon: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1M15 5v4M9 10v4M17 15v4', tabs: ['connect', 'model', 'access', 'local', 'modules', 'config', 'logs'] },
     ]
     // 自己写的模块：名字像逛平台的放「平台」，其余放「系统」（排在「日志」前面）
     const PLATFORM_EXT = /逛|刷|B站|抖音|小红书|闲鱼|淘宝|微博|知乎|快手|触站/
@@ -543,7 +544,7 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
       overview: '首页 状态', connect: 'qq 网关 snowluma onebot 登录 工作区', persona: '人设 性格 设定 头像', access: '主人 白名单 权限 改资料',
       group: '群聊 插话 合并', model: 'ai 大模型 视觉 思考强度', voice: '语音 tts 说话 音色 edge', stickers: '表情 小黄脸 gif 商城表情',
       imagegen: '画图 图片', diary: '空间 说说 日记', speakup: '搭话 主动', mood: '心情 记忆', song: '唱歌 翻唱 rvc 点歌',
-      bili: 'b站 bilibili 视频', douyin: '抖音 短视频 私信', local: '本地 接口 sd sovits', modules: '扩展 模块 插件', logs: '日志 报错',
+      bili: 'b站 bilibili 视频', douyin: '抖音 短视频 私信', local: '本地 接口 sd sovits', modules: '扩展 模块 插件', config: '配置 权威 来源 保存值 有效值 迁移', logs: '日志 报错',
     }
     const navIcon = (d) => h('svg', { viewBox: '0 0 24 24', 'aria-hidden': true }, h('path', { d }))
 
@@ -610,6 +611,69 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
     }
     function ModOff({ name }) {
       return h(Card, { title: name }, h('div', { className: 'ab-muted ab-small' }, '「' + name + '」模块关着，这部分用不了。要用的话去「扩展」页把它打开。'))
+    }
+    const authorityLabel = (authority) => ({ core: '大肥鱼 Core', plugin: 'Aurabot 适配层', dsh: 'DSH 宿主', secret: '独立 Secret', runtime: '运行状态', 'core+plugin': '大肥鱼 Core + Aurabot 技术', 'plugin+secret': 'Aurabot 适配层 + 独立 Secret' }[authority] || authority)
+    const effectLabel = (meta) => !meta.editable ? (meta.requiresRestart ? '只读 · 需重启' : '只读') : (meta.requiresRestart ? '需重启' : meta.requiresReload ? '需重载' : meta.hotReload ? '热更新' : '需重启')
+    const authorityValue = (value) => {
+      if (value === null || value === undefined) return '—'
+      const text = typeof value === 'string' ? value : JSON.stringify(value)
+      return text.length > 260 ? text.slice(0, 260) + '…' : text
+    }
+    const saveStageLabel = (sv) => {
+      if (!sv) return '—'
+      if (sv.ok) return '完全验证成功'
+      return ({ conflict: 'Revision 冲突（未保存）', core_readback: 'Core 已保存但读回未知', plugin_write: 'Core 已保存但 Plugin 保存失败', core_unavailable: 'Core 离线（未保存）', revision_required: '缺少来源 Revision（未保存）', core_write: 'Core 写入失败（未保存）' }[sv.stage] || '未保存或部分失败')
+    }
+    function AuthorityNote({ st, path }) {
+      const meta = st.configAuthority?.groups?.[path]
+      if (!meta) return null
+      const changed = JSON.stringify(meta.persistedValue) !== JSON.stringify(meta.effectiveValue)
+      const runtimeChanged = meta.runtimeValue !== undefined && JSON.stringify(meta.runtimeValue) !== JSON.stringify(meta.effectiveValue)
+      const envKeys = Object.keys(meta.envOverrides || {})
+      return h('div', { className: cx('ab-note', meta.status === 'core' ? '' : 'warn') },
+        h('div', null, h('b', null, authorityLabel(meta.authority) + ' 权威'), ' · 配置组 ' + path + ' · 来源 ' + meta.source + ' · ' + effectLabel(meta)),
+        changed ? h('div', { className: 'ab-small', style: { marginTop: 4 } }, '持久值：', h('code', null, authorityValue(meta.persistedValue)), ' → 有效值：', h('code', null, authorityValue(meta.effectiveValue))) : null,
+        runtimeChanged ? h('div', { className: 'ab-small', style: { marginTop: 4 } }, '运行值：', h('code', null, authorityValue(meta.runtimeValue))) : null,
+        envKeys.length ? h('div', { className: 'ab-small', style: { marginTop: 4 } }, '环境变量覆盖：', envKeys.map((k) => `${k} (${meta.envOverrides[k].env})`).join('、')) : null,
+        meta.blockedReason ? h('div', { className: 'ab-small', style: { marginTop: 4 } }, meta.blockedReason) : null)
+    }
+    function ConfigAuthority({ st, toast, reload, forceReload }) {
+      const authority = st.configAuthority
+      const groups = Object.entries(authority?.groups || {})
+      const migrate = async () => {
+        if (!confirm('把 Plugin 旧配置中尚未被 Core 修改过的策略字段幂等迁移到 Core？已有 Core 值不会被覆盖。')) return
+        const r = await post('/config/migrate')
+        toast(r.message || (r.ok ? '迁移完成' : '迁移失败'), r.ok ? 'ok' : 'err')
+        if (r.ok) reload()
+      }
+      return h('div', { className: 'ab-grid' },
+        h(Card, { title: '配置权威', desc: '每个设置只有一个持久化真源。Core 策略通过受权限 API 保存并读回；Plugin 只保存 QQ 网关、模块生命周期和技术适配；DSH 只保存宿主 Profile。' },
+          h('div', { className: 'ab-kv' },
+            h('span', null, 'Core 状态'), h('span', null, authority?.core?.status || 'unavailable'),
+            h('span', null, 'Core 来源'), h('span', null, authority?.core?.source || '—'),
+            h('span', null, 'Core revision'), h('span', null, h('code', null, authority?.core?.revision || '—')),
+            h('span', null, '最近同步'), h('span', null, authority?.core?.fetchedAt ? new Date(authority.core.fetchedAt).toLocaleString() : '—')),
+          authority?.core?.blockedReason ? h('div', { className: 'ab-note warn', style: { marginTop: 10 } }, authority.core.blockedReason) : null,
+          h('div', { className: 'ab-flex', style: { marginTop: 10 } },
+            h(Btn, { small: true, onClick: migrate, disabled: authority?.core?.status !== 'core' }, '幂等迁移 Plugin 旧策略'),
+            h(Btn, { small: true, kind: 'ghost', onClick: forceReload || reload }, '重新读取权威状态'))),
+        st.saveVerification ? h(Card, { title: '最近一次保存验证' }, h('div', { className: 'ab-kv' },
+          h('span', null, '整体结果'), h('span', null, saveStageLabel(st.saveVerification)),
+          h('span', null, 'Core'), h('span', null, st.saveVerification.core?.skipped ? '未修改' : st.saveVerification.core?.ok ? '已保存并读回' : (st.saveVerification.core?.error || '失败')),
+          h('span', null, 'Plugin'), h('span', null, st.saveVerification.plugin?.skipped ? '未执行' : st.saveVerification.plugin?.ok ? '已持久化' : (st.saveVerification.plugin?.error || '失败')),
+          h('span', null, '读回时间'), h('span', null, st.saveVerification.readBackAt ? new Date(st.saveVerification.readBackAt).toLocaleString() : '—'))) : null,
+        h(Card, { title: '字段与配置组归属', desc: '持久值是权威持久化内容；有效值是合并环境变量后的生效内容；运行值是当前模块实际使用值。Secret 只显示状态，不显示明文。' },
+          h('table', { className: 'ab-table' }, h('thead', null, h('tr', null, ['配置组', '权威', '来源', '可编辑', '生效方式', '持久值 / 有效值 / 运行值'].map((x) => h('th', { key: x }, x)))), h('tbody', null, groups.map(([key, meta]) => h('tr', { key },
+            h('td', null, h('code', null, key)),
+            h('td', null, authorityLabel(meta.authority)),
+            h('td', null, meta.source),
+            h('td', null, meta.editable ? '是' : '否'),
+            h('td', null, effectLabel(meta)),
+            h('td', null,
+              h('div', { className: 'ab-small' }, '持久：', authorityValue(meta.persistedValue)),
+              h('div', { className: 'ab-small' }, '有效：', authorityValue(meta.effectiveValue)),
+              meta.runtimeValue !== undefined && JSON.stringify(meta.runtimeValue) !== JSON.stringify(meta.effectiveValue) ? h('div', { className: 'ab-small' }, '运行：', authorityValue(meta.runtimeValue)) : null,
+              meta.blockedReason ? h('div', { className: 'ab-small', style: { color: 'var(--ab-warn)' } }, meta.blockedReason) : null)))))))
     }
     function MoodStatus({ mood }) {
       const base = Number.isFinite(Number(mood?.value)) ? Number(mood.value) : 60
@@ -728,7 +792,7 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
       useEffect(() => { if (running) load() }, [running])
       if (!running) return h('span', { className: 'ab-muted ab-small' }, '启动后插件会自动管理控制台密码，你不用设置。')
       if (!s) return h('span', { className: 'ab-muted ab-small' }, h('i', { className: 'ab-spin' }), ' 检查中…')
-      if (s.ok) return h(PasswordPeek, { toast, auto: s.passwordAuto })
+      if (s.ok) return h(PasswordStatus, { auto: s.passwordAuto })
       return h('div', null,
         h('div', { className: 'ab-small', style: { color: 'var(--ab-warn)' } }, '插件登不上 SnowLuma 控制台：' + (s.message || '') + '。多半是之前手动设过密码。'),
         h('div', { style: { marginTop: 6 } }, h(Btn, { small: true, kind: 'primary', onClick: async () => {
@@ -737,15 +801,13 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
         } }, '重置为自动密码')))
     }
 
-    /** 控制台密码：插件登得上时显示状态，能看一眼、复制（打开 SnowLuma 自己的控制台要用）。 */
-    function PasswordPeek({ toast, auto }) {
-      const [pw, setPw] = useState('')
-      const peek = async () => { const r = await get('/snowluma/password'); setPw(r.password || '（还没有）') }
+    /** 控制台密码只显示保管状态，绝不回传或复制明文。 */
+    function PasswordStatus({ auto }) {
+      const [state, setState] = useState(null)
+      useEffect(() => { get('/snowluma/password').then(setState).catch(() => setState({ ok: false })) }, [])
       return h('div', { className: 'ab-flex' },
-        h('span', { className: 'ab-small', style: { color: 'var(--ab-ok)' } }, auto ? '✓ 控制台密码由插件自动管理' : '✓ 用的是你设的控制台密码'),
-        pw ? h('code', { className: 'ab-small' }, pw) : null,
-        h(Btn, { small: true, kind: 'ghost', onClick: () => (pw ? setPw('') : peek()) }, pw ? '隐藏' : '显示密码'),
-        h(Btn, { small: true, kind: 'ghost', onClick: async () => { const r = await get('/snowluma/password'); copy(r.password || '', toast, '密码复制好了，打开 SnowLuma 控制台时粘贴') } }, '复制密码'))
+        h('span', { className: 'ab-small', style: { color: state?.ok && state.passwordSet ? 'var(--ab-ok)' : 'var(--ab-warn)' } }, state?.ok && state.passwordSet ? (auto ? '✓ 控制台密码由插件自动管理' : '✓ 控制台密码已独立保管') : '控制台密码尚未设置'),
+        h('span', { className: 'ab-muted ab-small' }, '为保护凭据，面板不显示、不复制明文。'))
     }
 
     /** 在面板里阅读并同意 SnowLuma 的用户协议和隐私说明（必须由用户本人勾选、点击）。 */
@@ -801,6 +863,7 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
         h(Btn, { small: true, onClick: async () => { const r = await get('/onebot/test'); toast(r.message) } }, '测试连接'),
         h(Btn, { small: true, onClick: async () => { const r = await post('/onebot/reconnect'); toast(r.message, r.ok ? 'ok' : 'err'); reload() } }, '重新连接'))
       return h('div', { className: 'ab-grid' },
+        h(AuthorityNote, { st, path: 'snowluma' }),
         h(Card, { title: '用什么接 QQ', right: openWizard ? h(Btn, { small: true, kind: 'ghost', onClick: openWizard }, '重新走一遍设置向导') : null }, h(GatewayChoice, { draft, setDraft })),
         external ? h(Card, { title: '接上 QQ（已有的 OneBot 机器人）', desc: '让你的 OneBot 服务登录机器人号 ' + (draft.botQQ || '') + '，把它的正向 WebSocket 地址填在这里，保存后插件就会去连。插件只连接，不会启动或注入任何东西；连上后会先核对登录的是不是机器人号，不是就断开。' },
           h(OneBotFields, { draft, f }),
@@ -856,7 +919,7 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
         external ? null : h(Card, { title: '高级', desc: '一般不用动：地址和令牌会自动从 SnowLuma 的配置里读。' },
           h(Row, { label: '机器人 QQ 号' }, f.text('botQQ')),
           h(Row, { label: '控制台端口' }, f.num('snowluma.webuiPort', { min: 1, max: 65535 })),
-          h(Row, { label: '控制台密码', hint: '默认由插件自动生成，上面「显示密码」能看到。想自己定一个就填在这里，保存后会真的改到 SnowLuma 上（至少 10 位，要有大小写字母和符号，不能有空格）' }, f.text('snowluma.webuiPassword', { type: 'password', placeholder: draft.snowluma.webuiPasswordSet ? (draft.snowluma.passwordAuto ? '自动管理中（不改就留空）' : '已保存（不改就留空）') : '留空 = 自动' })),
+          h(Row, { label: '控制台密码', hint: '默认由插件自动生成；这里只显示是否已设置，不回显明文。想自己定一个就填在这里，保存后会真的改到 SnowLuma 上（至少 10 位，要有大小写字母和符号，不能有空格）' }, f.text('snowluma.webuiPassword', { type: 'password', placeholder: draft.snowluma.webuiPasswordSet ? (draft.snowluma.passwordAuto ? '自动管理中（不改就留空）' : '已保存（不改就留空）') : '留空 = 自动' })),
           h(Row, { label: 'SnowLuma 自己的控制台', hint: '一般用不到，想看它的原始界面时用' }, h(Btn, { small: true, disabled: !sl.running, onClick: () => window.open(sl.webui, '_blank') }, '打开 ↗')),
           h(Row, { label: '随 DSH 自动启动 SnowLuma' }, f.sw('snowluma.autoStart')),
           h(Row, { label: '自动接入机器人号', hint: '断线后自动重新接入，只接机器人号。' }, f.sw('snowluma.autoAttach')),
@@ -1005,6 +1068,7 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
       const titles = edit ? edit.secs.map((s) => s.title) : []
       const suggest = PSEC_SUGGEST.filter((t) => !titles.includes(t))
       return h('div', { className: 'ab-persona' },
+        h(AuthorityNote, { st, path: 'persona' }),
         h('div', { className: 'ab-plist' },
           list.map((p) => h('button', { key: p.id, type: 'button', className: cx('ab-pitem', sel === p.id && 'on'), onClick: () => setSel(p.id) },
             h('div', { className: 'nm' }, p.name, p.id === current ? h('span', { className: 'ab-badge' }, '正在用') : null),
@@ -1042,11 +1106,13 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
       )
     }
 
-    function Access({ draft, setDraft }) {
+    function Access({ st, draft, setDraft }) {
       const f = useField(draft, setDraft)
       return h('div', { className: 'ab-grid' },
-        h(Card, { title: '主人', desc: '主人的 QQ 号。点歌和电脑上的操作只听主人的。' },
-          h(Row, { label: '主人 QQ 号' }, f.text('ownerQQ')),
+        h(Card, { title: '主人', desc: '主人身份由 Memory Core 权威绑定；Plugin 只执行访问断言，不独立改绑。' },
+          h(AuthorityNote, { st, path: 'ownerQQ' }),
+          h(AuthorityNote, { st, path: 'ownerName' }),
+          h(Row, { label: '主人 QQ 号', hint: 'Core 只读身份；修改需在 Core 身份迁移流程中显式处理' }, h('code', null, draft.ownerQQ || '不可用')),
           h(Row, { label: '她怎么称呼你' }, f.text('ownerName', { placeholder: '主人' })),
           h(Row, { label: '主人私聊的权限', hint: '群聊永远没有电脑操作权限，这里管不到群。' },
             h('div', { style: { width: '100%' } },
@@ -1146,35 +1212,12 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
         h('div', { className: 'ab-muted ab-small', style: { marginTop: 6 } }, '查不到某人的头衔时（网关抽风），那条先不回，过几秒再查；成员改了头衔一分钟内生效。'))
     }
 
-    /** 主人私聊里问起群里的事：把最近群聊流水补进当轮上下文（默认关）。 */
-    function OwnerBrief({ draft, setDraft }) {
-      const f = useField(draft, setDraft)
-      const ob = draft.group.ownerBrief || { enabled: false, lines: 12, groups: [] }
-      const groups = (draft.allow.groups || []).map(String)
-      const [info, setInfo] = useState(null)
-      useEffect(() => { get('/groups/titles').then((r) => { if (r.ok) setInfo(r) }).catch(() => {}) }, [])
-      const nameOf = (gid) => {
-        const g = ((info && info.groups) || []).find((x) => x.groupId === gid)
-        return g && g.name && g.name !== gid ? g.name : ''
-      }
-      const on = (gid) => (ob.groups || []).includes(gid)
-      const toggle = (gid) => setDraft(setPath(draft, 'group.ownerBrief.groups', on(gid) ? (ob.groups || []).filter((x) => x !== gid) : [...(ob.groups || []), gid]))
-      return h(Card, { title: '主人私聊：群聊摘要', right: f.sw('group.ownerBrief.enabled'),
-        desc: '主人在私聊里问起群里的事时，把最近 24 小时的群聊流水当成「她自己的见闻」补进这一轮上下文。只在「主人私聊 + 这句话提到群相关」时触发，不常驻、不写进记忆；默认关。开启前先在「权限」页把群加进白名单。' },
-        h(Row, { label: '每个群给几条', hint: '越少越省上下文；最多 30 条' }, f.range('group.ownerBrief.lines', 1, 30, 1, (v) => v + ' 条')),
-        h(Row, { label: '只取哪些群', hint: '没勾 = 所有白名单群；只列白名单里的群' },
-          groups.length
-            ? h('div', { className: 'ab-flex' }, groups.map((gid) => h('button', { key: gid, type: 'button', className: cx('ab-chip', on(gid) && 'on'), onClick: () => toggle(gid) },
-              (on(gid) ? '✓ ' : '') + (nameOf(gid) || '群'), h('span', { className: 'n' }, gid))))
-            : h('span', { className: 'ab-muted ab-small' }, '群白名单是空的，先在「权限」页加群。')),
-        h('div', { className: 'ab-muted ab-small', style: { marginTop: 6 } }, '她只会当成自己最近在群里看到的，不会把群聊原文说成是主人发的。'))
-    }
-
-    function Group({ draft, setDraft }) {
+    function Group({ st, draft, setDraft }) {
       const f = useField(draft, setDraft)
       const overrides = draft.group.overrides || {}
       const [newGid, setNewGid] = useState('')
       return h('div', { className: 'ab-grid' },
+        h(AuthorityNote, { st, path: 'group' }),
         h(Card, { title: '连发合并', right: f.sw('merge.enabled'), desc: '人常常一口气发好几句。打开后她会等对方说完再一起回，而不是一句一回。' },
           h(Row, { label: '对方停顿多久算说完' }, f.range('merge.waitSec', 0.5, 10, 0.5, (v) => v + ' 秒')),
           h(Row, { label: '最多等多久', hint: '对方一直在发也最多等这么久' }, f.range('merge.maxSec', 2, 30, 1, (v) => v + ' 秒')),
@@ -1182,7 +1225,6 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
           h(Row, { label: '群里最多等多久' }, f.range('merge.groupMaxSec', 3, 60, 1, (v) => v + ' 秒')),
         ),
         h(TitleFilter, { draft, setDraft }),
-        h(OwnerBrief, { draft, setDraft }),
         h(Card, { title: '发文件', right: f.sw('files.enabled'), desc: '打开后，你在私聊里可以让她把本机文件当文件发到 QQ，也能按你说的发给白名单里的人或群。她只能发 QQ 工作区和下面目录里的文件；单个文件有大小上限；发过什么会记在日志里。' },
           h(Row, { label: '单个文件最大' }, f.num('files.maxMB', { min: 1, max: 2048 }), h('span', { className: 'ab-muted' }, ' MB')),
           h(Row, { label: '额外允许的目录', hint: '一行一个完整路径。QQ 工作区里的文件一直允许，不用写；留空 = 只能发工作区里的' }, f.list('files.dirs', { placeholder: '规范根目录下的绝对路径' })),
@@ -1192,12 +1234,12 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
           h(Row, { label: '唤醒词', hint: '一行一个' }, f.list('group.wakeWords', { placeholder: '大肥鱼\n肥鱼' })),
         ),
         h(Card, { title: '安全刹车', desc: '只防失控（比如和别的机器人聊停不下来）：她在一个群里短时间说太多就歇一会儿，主人 @ 她除外。平时碰不到。' },
-          h(Row, { label: '最多说几次' }, f.range('group.burstMax', 1, 20, 1, (v) => v + ' 次'), h('span', { className: 'ab-muted' }, '/'), f.range('group.burstWindowSec', 30, 600, 30, (v) => Math.round(v / 6) / 10 + ' 分钟')),
+          h(Row, { label: '最多说几次' }, f.range('group.burstMax', 1, 12, 1, (v) => v + ' 次'), h('span', { className: 'ab-muted' }, '/'), f.range('group.burstWindowSec', 30, 600, 30, (v) => Math.round(v / 6) / 10 + ' 分钟')),
         ),
         h(Card, { title: '群里插话', desc: '没人叫她的时候，她也可能自然地插一句；她看完群里在聊什么，也可以决定不说话。' },
           h(Row, { label: '插话概率', hint: '每条普通消息触发插话的机会' }, f.percent('group.interjectChance')),
           h(Row, { label: '冷却', hint: '两次插话至少隔多久' }, f.range('group.cooldownSec', 0, 600, 10, (v) => v + ' 秒')),
-          h(Row, { label: '每小时最多插话' }, f.range('group.maxPerHour', 0, 30, 1, (v) => v + ' 次')),
+          h(Row, { label: '每小时最多插话' }, f.range('group.maxPerHour', 0, 20, 1, (v) => v + ' 次')),
           h(Row, { label: '她感兴趣的话题', hint: '群里在聊这些（或她记得相关的事）时更容易插话；一行一个' }, f.list('group.interests', { placeholder: '白米饭\n游戏\n追剧' })),
           h(Row, { label: '话题相关度门槛', hint: '和她关系不大的话题就不插话；拉到 0 = 不看话题、纯随机' }, f.range('group.minRelevance', 0, 1, 0.05, (v) => (v === 0 ? '不看话题' : Math.round(v * 100) + '%'))),
           h('div', { className: 'ab-note', style: { marginTop: 8 } }, '她被叫到或插上话以后算「加入了话题」：话题还和她相关、她 3 分钟内说过话，就会接着聊下去（每次看完群里新说的一段再回），不受冷却和每小时上限限制；话题跑偏或者她选择不说话就退出。'),
@@ -1254,7 +1296,7 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
             h(Btn, { small: true, disabled: !add.id || !add.sel, onClick: addRow }, '添加'))) : null)
     }
 
-    function Model({ draft, setDraft, toast }) {
+    function Model({ st, draft, setDraft, toast }) {
       const [list, setList] = useState(null)
       const [ping, setPing] = useState({})
       useEffect(() => { get('/models').then((r) => setList(r.list || [])) }, [])
@@ -1280,6 +1322,7 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
         setPing((p) => ({ ...p, [key(m)]: r.ok ? (r.ms / 1000).toFixed(1) + ' 秒' : '失败：' + (r.message || '') }))
       }
       return h('div', { className: 'ab-grid' },
+        h(AuthorityNote, { st, path: 'model' }),
         h(Card, { title: '聊天用的模型', desc: '新建的 QQ 会话按这里的设置来；已有会话也可以在 DSH 里点开单独切换。聊天对速度很敏感，可以先点「测速」挑个快的。' },
           h(Row, { label: '思考强度', hint: noReasoning ? '这个模型不支持思考强度，会自动忽略' : '聊天建议「低」，回得快' }, h(Seg, { value: draft.model.reasoningEffort || 'low', disabled: noReasoning, onChange: (v) => setDraft(setPath(draft, 'model.reasoningEffort', v)), options: [{ value: 'low', label: '低' }, { value: 'high', label: '高' }, { value: 'max', label: '最高' }] })),
           h(Row, { label: '视觉能力', hint: visionHint }, h(Seg, {
@@ -1509,6 +1552,7 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
       useEffect(() => { load() }, [on])
       if (!on) return h('div', { className: 'ab-grid' }, h(ModOff, { name: '空间日记' }))
       return h('div', { className: 'ab-grid' },
+        h(AuthorityNote, { st, path: 'diary' }),
         h(Card, { title: '空间日记', right: f.sw('diary.enabled'), desc: '她每天会在 QQ 空间发几条说说，结合当天聊过的事，用自己的口吻写。写日记那一轮不会发到聊天里。' },
           h(Row, { label: '每天写几次' }, f.num('diary.timesPerDay', { min: 0, max: 6 })),
           h(Row, { label: '时间段', hint: '在这段时间里随机挑时间' }, f.text('diary.windowStart', { size: 'sm' }), h('span', { className: 'ab-muted' }, '到'), f.text('diary.windowEnd', { size: 'sm' })),
@@ -1533,6 +1577,7 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
     function SpeakUp({ st, draft, setDraft, toast }) {
       const f = useField(draft, setDraft)
       return h('div', { className: 'ab-grid' },
+        h(AuthorityNote, { st, path: 'speakUp' }),
         h(Card, { title: '主动搭话', right: f.sw('speakUp.enabled'), desc: '只在和你的私聊里：你一阵子没理她，她会主动来找你说一句——每次由头不一样（分享小事、接着上次的话题、想起你的事、按时间问候……），内容是她现想的，不是模板。群里不会这样。' },
           h(Row, { label: '追问', hint: '她问了你一句、你 15~40 分钟没回，偶尔轻轻追一句（「人呢」之类），每句最多追一次' }, f.sw('speakUp.nudge')),
           h(Row, { label: '多久没聊才找你' }, f.num('speakUp.idleMinutes', { min: 5 }), h('span', { className: 'ab-muted' }, '分钟')),
@@ -1576,15 +1621,18 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
             h('div', { className: 'body' }, (x.to >= x.from ? '↑ ' : '↓ ') + x.from + ' → ' + x.to, h('span', { className: 'ab-muted ab-small' }, '  ' + x.reason))))) : null,
         )
       if (!memOn) return h('div', { className: 'ab-grid' }, moodCard, h(ModOff, { name: '记忆' }))
+      const coreMemory = st.memory?.authority === 'core'
       return h('div', { className: 'ab-grid' },
+        h(AuthorityNote, { st, path: 'mood' }),
         moodCard,
-        h(ProfilesCard, { toast }),
-        h(Card, { title: '相处经验', desc: '她对每个人（和每个群）总结出来的相处之道：概括的、不琐碎的，比如「他累的时候不想多聊」。每次整理记忆时她会回顾一次，越来越懂你。聊天时只带上对当前这个人的那份。' },
-          ins === null ? h(Empty, { icon: '⏳', text: '加载中…' }) : ins.length === 0 ? h(Empty, { icon: '🌱', text: '还没有总结出经验。多聊几天，整理记忆时她会慢慢总结。' }) :
-            ins.map((p) => h(InsightCard, { key: p.key, p, toast, onSaved: loadIns, style: styles[p.key] || [] }))),
-        h(Card, { title: '说话方式', desc: '聊久了潜移默化学到的：每个人的说话习惯（她会自然地贴近一点），和她自己慢慢养成的说法。不会变成另一个人，只是越来越像「你们的」大肥鱼。' },
-          h(StyleEditor, { k: 'self', label: '她自己养成的说法', list: styles.self || [], toast, onSaved: loadIns }),
-          Object.keys(styles).filter((k) => k !== 'self').length === 0 ? h('div', { className: 'ab-muted ab-small' }, '还没学到别人的说话习惯。整理记忆时会跟着相处经验一起总结（显示在上面每个人的相处经验下面）。') : null),
+        coreMemory ? h(Card, { title: 'Core 记忆管理', desc: '人物档案、相处经验、说话方式与长期记忆由 Memory Core 单写者管理。Plugin 不再提供假装成功的本地编辑入口；记忆检索、遗忘审批与 Core 状态仍可使用。' }) : h(Fragment, null,
+          h(ProfilesCard, { toast }),
+          h(Card, { title: '相处经验', desc: '她对每个人（和每个群）总结出来的相处之道：概括的、不琐碎的，比如「他累的时候不想多聊」。每次整理记忆时她会回顾一次，越来越懂你。聊天时只带上对当前这个人的那份。' },
+            ins === null ? h(Empty, { icon: '⏳', text: '加载中…' }) : ins.length === 0 ? h(Empty, { icon: '🌱', text: '还没有总结出经验。多聊几天，整理记忆时她会慢慢总结。' }) :
+              ins.map((p) => h(InsightCard, { key: p.key, p, toast, onSaved: loadIns, style: styles[p.key] || [] }))),
+          h(Card, { title: '说话方式', desc: '聊久了潜移默化学到的：每个人的说话习惯（她会自然地贴近一点），和她自己慢慢养成的说法。不会变成另一个人，只是越来越像「你们的」大肥鱼。' },
+            h(StyleEditor, { k: 'self', label: '她自己养成的说法', list: styles.self || [], toast, onSaved: loadIns }),
+            Object.keys(styles).filter((k) => k !== 'self').length === 0 ? h('div', { className: 'ab-muted ab-small' }, '还没学到别人的说话习惯。整理记忆时会跟着相处经验一起总结（显示在上面每个人的相处经验下面）。') : null)),
         h(Card, { title: '记忆库', right: f.sw('memory.enabled'), desc: '长期记忆：她聊天时自己记的、每天从聊天里整理出来的、写过的空间日记、你手动加的。每一轮回复前，她会按对方正在说的话翻出最相关的几条。' },
           h('div', { className: 'ab-grid ab-g4', style: { marginBottom: 12 } },
             h('div', { className: 'ab-card ab-stat' }, h('div', { className: 'n' }, stats ? (stats.count ?? stats.counts?.memories ?? '–') : '–'), h('div', { className: 'l' }, '条长期记忆')),
@@ -1606,9 +1654,9 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
           h('div', { className: 'ab-section-title' }, '翻一翻'),
           h('input', { className: 'ab-input wide', placeholder: '搜索记忆，输入后按回车（例如：白米饭、游戏、约定）', value: q, onChange: (e) => setQ(e.target.value), onKeyDown: (e) => { if (e.key === 'Enter') load(q) } }),
           mem === null ? h(Empty, { icon: '⏳', text: '加载中…' }) : mem.length === 0 ? h(Empty, { icon: '🫧', text: q ? '没找到相关的记忆' : stats?.counts?.memories ? 'Core 权威库共有 ' + stats.counts.memories + ' 条记忆，输入关键词检索。' : '还没有记住什么。' }) :
-            h('div', { className: 'ab-list', style: { marginTop: 8 } }, mem.map((m) => h(MemoryRow, { key: m.id, m, onChanged: () => load(), toast })))),
+            h('div', { className: 'ab-list', style: { marginTop: 8 } }, mem.map((m) => h(MemoryRow, { key: m.id, m, onChanged: () => load(), toast, coreOwned: coreMemory })))),
         h(RecallLog, null),
-        h(MemoryImport, { toast, onDone: () => load() }),
+        coreMemory ? null : h(MemoryImport, { toast, onDone: () => load() }),
       )
     }
 
@@ -1710,22 +1758,23 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
         h(StyleEditor, { k: p.key, label: '说话方式', list: style || [], toast, onSaved }))
     }
 
-    function MemoryRow({ m, onChanged, toast }) {
+    function MemoryRow({ m, onChanged, toast, coreOwned = false }) {
       const [edit, setEdit] = useState(false)
       const [text, setText] = useState(m.text)
+      const remove = async () => { const r = await post('/memory/delete', { id: m.id }); toast(r.message || (r.ok ? '已提交遗忘流程' : '遗忘失败'), r.ok ? 'ok' : 'err'); if (r.ok) onChanged() }
       if (m.invalidAt) {
         return h('div', { className: 'ab-li', style: { opacity: 0.6 } },
           h('div', { className: 'meta' }, timeAgo(m.invalidAt), h('br'), h('span', { className: 'ab-pill', style: { padding: '0 6px', fontSize: 11 } }, '已过时')),
           h('div', { className: 'body' }, h('s', null, (m.aboutName ? '[' + m.aboutName + '] ' : '') + m.text), m.supersededText ? h('div', { className: 'ab-muted ab-small' }, '→ 现在是：' + m.supersededText) : null),
-          h(Btn, { small: true, kind: 'ghost', onClick: async () => { await post('/memory/restore', { id: m.id }); toast('恢复了', 'ok'); onChanged() } }, '恢复'),
-          h(Btn, { small: true, kind: 'ghost', onClick: async () => { await post('/memory/delete', { id: m.id }); onChanged() } }, '删掉'))
+          h(Btn, { small: true, kind: 'ghost', disabled: coreOwned, title: coreOwned ? 'Core 权威记忆不支持 Plugin 直接恢复' : '', onClick: async () => { const r = await post('/memory/restore', { id: m.id }); toast(r.message, r.ok ? 'ok' : 'err'); if (r.ok) onChanged() } }, '恢复'),
+          h(Btn, { small: true, kind: 'ghost', onClick: remove }, '删掉'))
       }
       return h('div', { className: 'ab-li' },
         h('div', { className: 'meta' }, timeAgo(m.at), h('br'), h('span', { className: 'ab-pill', style: { padding: '0 6px', fontSize: 11 } }, SOURCE[m.source] || '记忆')),
-        edit ? h('input', { className: 'ab-input wide', value: text, onChange: (e) => setText(e.target.value), onKeyDown: async (e) => { if (e.key === 'Enter') { await post('/memory/update', { id: m.id, text }); setEdit(false); toast('改好了', 'ok'); onChanged() } if (e.key === 'Escape') setEdit(false) } })
+        edit ? h('input', { className: 'ab-input wide', value: text, onChange: (e) => setText(e.target.value), onKeyDown: async (e) => { if (e.key === 'Enter') { const r = await post('/memory/update', { id: m.id, text }); toast(r.message, r.ok ? 'ok' : 'err'); if (r.ok) { setEdit(false); onChanged() } } if (e.key === 'Escape') setEdit(false) } })
           : h('div', { className: 'body' }, m.aboutName ? h('b', null, '[' + m.aboutName + '] ') : null, m.text, m.importance >= 0.8 ? h('span', { title: '很重要' }, ' ★') : null),
-        h(Btn, { small: true, kind: 'ghost', onClick: () => setEdit(!edit) }, edit ? '取消' : '改'),
-        h(Btn, { small: true, kind: 'ghost', onClick: async () => { await post('/memory/delete', { id: m.id }); onChanged() } }, '忘掉'))
+        h(Btn, { small: true, kind: 'ghost', disabled: coreOwned, title: coreOwned ? 'Core 权威记忆不支持 Plugin 直接编辑' : '', onClick: () => setEdit(!edit) }, edit ? '取消' : '改'),
+        h(Btn, { small: true, kind: 'ghost', onClick: remove }, '忘掉'))
     }
 
     /** 导入音色：把 .zip / .pth / .index 拖进来或点选，自动识别；下面列出已有的音色，可以删。 */
@@ -1907,21 +1956,21 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
     function BiliCookie({ draft, setDraft }) {
       const [show, setShow] = useState(false)
       const b = draft.bili
-      const field = (key, prefix, setKey, hintKey, ph) => h('div', { className: 'ab-flex', style: { flexWrap: 'nowrap', marginBottom: 6 } },
+      const field = (key, prefix, setKey, ph) => h('div', { className: 'ab-flex', style: { flexWrap: 'nowrap', marginBottom: 6 } },
         h('code', { className: 'ab-small', style: { minWidth: 82, textAlign: 'right' } }, prefix),
         h('input', {
           className: 'ab-input wide', type: show ? 'text' : 'password', autoComplete: 'off', spellCheck: false, value: b[key] || '',
-          placeholder: b[setKey] ? '已保存（结尾 ' + (b[hintKey] || '…') + '），不改就留空' : ph,
+          placeholder: b[setKey] ? '已保存（不改就留空）' : ph,
           onChange: (e) => setDraft(setPath(draft, 'bili.' + key, e.target.value.trim())),
         }))
       return h(Row, { label: 'B 站 Cookie', hint: '电脑浏览器登录 bilibili.com → F12 → 「应用」（Application）→ Cookie → bilibili.com，分别复制 SESSDATA 和 bili_jct 这两行的「值」。也可以直接粘整串 Cookie，会自动拆开。只存在本机；不填也能看视频，但看不到 AI 字幕、不能评论和回复。建议用小号' },
         h('div', { style: { flex: 1 } },
-          field('sessdata', 'SESSDATA=', 'sessdataSet', 'sessdataHint', '粘贴 SESSDATA 的值'),
-          field('biliJct', 'bili_jct=', 'biliJctSet', 'biliJctHint', '粘贴 bili_jct 的值'),
+          field('sessdata', 'SESSDATA=', 'sessdataSet', '粘贴 SESSDATA 的值'),
+          field('biliJct', 'bili_jct=', 'biliJctSet', '粘贴 bili_jct 的值'),
           h('div', { className: 'ab-flex' },
             h(Btn, { small: true, onClick: () => setShow(!show) }, show ? '隐藏' : '显示'),
             b.sessdataSet || b.biliJctSet ? h(Btn, { small: true, kind: 'ghost', onClick: () => { if (confirm('清空保存的 B 站 Cookie？')) setDraft(setPath(setPath(setPath(draft, 'bili.sessdata', null), 'bili.biliJct', null), 'bili.cookie', null)) } }, '清空') : null,
-            h('span', { className: 'ab-muted ab-small' }, '「显示」看的是正在填的内容；保存过的出于安全不回传，只显示结尾几位'))))
+            h('span', { className: 'ab-muted ab-small' }, '「显示」只显示正在填的内容；已保存的 Secret 不回传、不显示末尾几位'))))
     }
 
 /** 本地接口：数据目录 local/ 里的脚本接管语音合成、生图、翻唱换声、语音识别。 */
@@ -2627,26 +2676,42 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
       const [st, setSt] = useState(null)
       const [err, setErr] = useState('')
       const [draft, setDraft] = useState(null)
+      const [draftRevision, setDraftRevision] = useState(null)
       const [tab, setTab] = useState(() => { try { return localStorage.getItem('aurabot.tab') || 'overview' } catch (e) { return 'overview' } })
       const [toastMsg, setToastMsg] = useState(null)
       const [wizardOpen, setWizardOpen] = useState(false)
       const toastTimer = useRef(null)
       const dirtyRef = useRef(false)
+      const draftRevisionRef = useRef(null)
       const saveRef = useRef(null)
+      draftRevisionRef.current = draftRevision
       // kind：ok / err / 不填 = 普通
       const toast = (m, kind) => {
         const text = String(m || '')
-        const k = kind || (/失败|出错|没成功|不能|读不到|连不上/.test(text) ? 'err' : '')
+        const k = kind || (/失败|出错|没成功|不能|读不到|连不上|冲突/.test(text) ? 'err' : '')
         setToastMsg({ text, kind: k })
         clearTimeout(toastTimer.current)
-        toastTimer.current = setTimeout(() => setToastMsg(null), 3200)
+        toastTimer.current = setTimeout(() => setToastMsg(null), 4200)
       }
       const reload = useCallback(async () => {
         const r = await get('/state')
         if (!r || r.ok === false) { setErr(r && r.message ? r.message : '读不到插件状态'); return }
         setErr('')
         setSt(r)
-        if (!dirtyRef.current) setDraft(clone(r.config))
+        if (!dirtyRef.current) {
+          setDraft(clone(r.config))
+          setDraftRevision(r.configAuthority?.core?.revision || null)
+        }
+      }, [])
+      const forceReload = useCallback(async () => {
+        const r = await post('/config/refresh', {})
+        if (!r || !r.config) { toast(r?.message || '强制读取权威状态失败', 'err'); return }
+        setSt((prev) => ({ ...r, saveVerification: r.saveVerification || prev?.saveVerification || null }))
+        if (!dirtyRef.current) {
+          setDraft(clone(r.config))
+          setDraftRevision(r.configAuthority?.core?.revision || null)
+        }
+        toast(r.ok ? '已从 Core 强制重新读取最新权威状态' : (r.configAuthority?.core?.blockedReason || 'Core 不可用，未能读取最新权威状态'), r.ok ? 'ok' : 'err')
       }, [])
       useEffect(() => { reload(); const t = setInterval(reload, 5000); return () => clearInterval(t) }, [reload])
       const go = (id) => { setTab(id); try { localStorage.setItem('aurabot.tab', id) } catch (e) {} }
@@ -2663,13 +2728,36 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
       const dirty = useMemo(() => !!(st && draft) && JSON.stringify(draft) !== JSON.stringify(st.config), [st, draft])
       dirtyRef.current = dirty
       const setD = (d) => setDraft(d)
+      const WHOLE_REPLACE_PATHS = new Set(['chatModels.privates', 'chatModels.groups', 'group.overrides', 'allow'])
+      const diffPatch = (base, cur, prefix = '') => {
+        if (!cur || typeof cur !== 'object' || Array.isArray(cur)) return clone(cur)
+        if (!base || typeof base !== 'object' || Array.isArray(base)) return clone(cur)
+        const out = {}
+        for (const key of Object.keys(cur)) {
+          const path = prefix ? `${prefix}.${key}` : key
+          if (JSON.stringify(cur[key]) === JSON.stringify(base[key])) continue
+          if (WHOLE_REPLACE_PATHS.has(path) || !cur[key] || typeof cur[key] !== 'object' || Array.isArray(cur[key]) || !base[key] || typeof base[key] !== 'object' || Array.isArray(base[key])) {
+            out[key] = clone(cur[key])
+          } else {
+            const sub = diffPatch(base[key], cur[key], path)
+            if (Object.keys(sub).length) out[key] = sub
+          }
+        }
+        return out
+      }
       const save = async (override) => {
-        const body = override || draft
-        const r = await post('/save', body)
-        if (r.ok === false) { toast(r.message || '保存失败', 'err'); return false }
+        const nextConfig = override || draft
+        const patch = st?.config ? diffPatch(st.config, nextConfig) : clone(nextConfig)
+        const r = await post('/save', { patch, expectedRevision: draftRevisionRef.current })
+        if (r.ok === false) {
+          setSt((prev) => ({ ...(prev || {}), ...(r.configAuthority ? { configAuthority: r.configAuthority } : {}), ...(r.saveVerification ? { saveVerification: r.saveVerification } : {}), ...(r.config ? { config: r.config } : {}) }))
+          toast(r.message || '保存失败（草稿已保留）', 'err')
+          return false
+        }
         dirtyRef.current = false
         setSt(r)
         setDraft(clone(r.config))
+        setDraftRevision(r.configAuthority?.core?.revision || null)
         toast(r.message || '保存好了', 'ok')
         return true
       }
@@ -2697,7 +2785,7 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
       const conn = st.onebot.state === 'connected'
       const status = !cfg.enabled ? { cls: '', text: '休息中（总开关关着）' } : !conn ? { cls: 'err', text: 'QQ 没连上' } : cfg.dryRun ? { cls: 'warn', text: '在线 · 试运行' } : { cls: 'ok', text: '在线' }
       const persona = st.personas.find((p) => p.id === cfg.persona.current)
-      const props = { st, draft, setDraft: setD, toast, reload, go, openWizard: () => setWizardOpen(true) }
+      const props = { st, draft, setDraft: setD, toast, reload, forceReload, go, openWizard: () => setWizardOpen(true) }
       const showWizard = !cfg.setupDone || wizardOpen
       // 标签页：内置的按模块在不在跑决定显示；自己写的模块有设置或面板的各占一页
       const mods = st.modules || []
@@ -2711,7 +2799,7 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
       const curTab = tabs.find((t) => t.id === tab) || tabs[0]
       const body = curTab.ext ? ExtPage : {
         overview: Overview, connect: Connect, persona: Persona, access: Access, group: Group, model: Model, voice: Voice,
-        stickers: Stickers, imagegen: ImageGen, diary: Diary, speakup: SpeakUp, mood: Mood, song: Song, bili: Bili, douyin: Douyin, local: LocalApi, modules: Modules, logs: Logs,
+        stickers: Stickers, imagegen: ImageGen, diary: Diary, speakup: SpeakUp, mood: Mood, song: Song, bili: Bili, douyin: Douyin, local: LocalApi, modules: Modules, config: ConfigAuthority, logs: Logs,
       }[curTab.id] || Overview
       // 哪些标签有没保存的改动
       const TAB_KEYS = { connect: ['snowluma', 'botQQ'], access: ['ownerQQ', 'ownerName', 'ownerLevel', 'longTasks', 'profilePerms', 'allow'], group: ['group', 'merge', 'titleFilter'], model: ['model', 'chatModels'], voice: ['voice'], stickers: ['stickers'], imagegen: ['imageGen'], diary: ['diary'], speakup: ['speakUp'], mood: ['mood', 'memory'], song: ['song'], bili: ['bili'], douyin: ['douyin'], local: ['local'] }
@@ -2748,7 +2836,7 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
           showWizard || curTab.ext ? null : mods.filter((m) => hasUi(m) && m.tab === curTab.id).map((m) => h('div', { key: 'embed-' + m.id, style: { marginTop: 14 } }, h(ExtPage, { ...props, mod: m.id, embedded: true }))),
           dirty && !showWizard ? h('div', { className: 'ab-savebar' }, h('span', { className: 'msg' }, '有改动还没保存'),
             h('span', { className: 'ab-muted ab-small' }, h('span', { className: 'ab-kbd' }, 'Ctrl'), ' + ', h('span', { className: 'ab-kbd' }, 'S')),
-            h(Btn, { kind: 'ghost', onClick: () => setDraft(clone(st.config)) }, '撤销'),
+            h(Btn, { kind: 'ghost', onClick: () => { setDraft(clone(st.config)); setDraftRevision(st.configAuthority?.core?.revision || null) } }, '撤销'),
             h(Btn, { kind: 'primary', onClick: () => save() }, '保存设置')) : null,
         ),
         toastMsg ? h('div', { className: cx('ab-toast', toastMsg.kind), role: 'status' }, toastMsg.text) : null,

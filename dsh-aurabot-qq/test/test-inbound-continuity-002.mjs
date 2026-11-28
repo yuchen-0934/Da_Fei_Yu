@@ -27,7 +27,8 @@ function makeMockConfig(dir) {
     stickers: { enabled: false },
     voice: { enabled: false },
     model: { provider: 'test', model: 'test-model' },
-    group: { whitelist: [987654321], overrides: {} },
+    group: { overrides: {} },
+    allow: { private: [], groups: [987654321] },
   }
 }
 

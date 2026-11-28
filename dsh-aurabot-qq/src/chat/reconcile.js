@@ -93,7 +93,7 @@ export class ReconciliationManager {
     }
 
     // 2. 群聊补拉（若开启了群聊）
-    const groups = cfg.group?.whitelist || []
+    const groups = cfg.allow?.groups || []
     for (const gid of groups) {
       try {
         await this.reconcileGroupHistory(gid, minTimestampSec)

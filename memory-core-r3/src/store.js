@@ -128,6 +128,7 @@ export function createStore({ db, cfg, policy }) {
       caller,
       episodePenalty: detectedIntent === 'EXPERIENCE' ? 1.0 : sc.episodePenalty,
       episodeTtlDays: sc.episodeTtlDays,
+      minScore: sc.minScore,
     }
     let hits = bm25(idx, query, opts)
     if (context && hits.length < max) {
@@ -1681,12 +1682,8 @@ export function createStore({ db, cfg, policy }) {
       try {
         llm = createLLM(cfg)
       } catch (err) {
-        if (err.code === 'NO_LLM_KEY') {
-          // 未配置环境变量 MC_LLM_API_KEY 时安全降级为 stub（干跑模式），避免定时任务 500 异常
-          llm = { kind: 'stub', ask: async () => '[]' }
-        } else {
-          throw err
-        }
+        if (err.code === 'NO_LLM_KEY') return fail(503, 'LLM_NOT_CONFIGURED')
+        throw err
       }
     }
     const res = await runReflectionCycle({

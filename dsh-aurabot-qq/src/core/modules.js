@@ -12,7 +12,7 @@ import { existsSync, readdirSync, statSync, mkdirSync, copyFileSync, readFileSyn
 import { join, dirname, relative, resolve, sep } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { dataDir } from './store.js'
-import { registerSecretField } from './config.js'
+import { activateExtAuth, getEffectiveExtAuth, registerStaticExtAuth, resetExtAuth, revokeDeletedExtAuth, revokeExtAuth } from './config.js'
 import { defineTool } from '../tools/tools.js'
 
 /** 扩展接口版本：只加不改。哪天不得不改已有的东西才升到 2，并在更新说明里写清楚怎么迁移。 */
@@ -95,6 +95,63 @@ export function scanUser() {
   return out
 }
 
+const EXT_FIELD_KEY_RE = /^[a-zA-Z0-9_-]{1,64}$/
+const FORBIDDEN_FIELD_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+const PUBLIC_SETTING_TYPES = new Set(['text', 'textarea', 'number', 'switch', 'select'])
+const SECRET_SETTING_TYPES = new Set(['password'])
+
+function readStaticUserManifest(u) {
+  if (!u || !u.dir || !ID_RE.test(String(u.id || '')) || RETIRED_MODULE_IDS.has(u.id)) return null
+  for (const name of ['aurabot.manifest.json', 'manifest.json']) {
+    const file = join(u.dir, name)
+    if (!existsSync(file)) continue
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8'))
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+      if (parsed.id !== undefined && String(parsed.id) !== u.id) return null
+      const publicFields = new Set()
+      const secrets = new Set()
+      const types = {}
+      if (parsed.settings !== undefined) {
+        if (!Array.isArray(parsed.settings)) return null
+        for (const f of parsed.settings) {
+          if (!f || typeof f !== 'object' || Array.isArray(f)) return null
+          if (typeof f.key !== 'string' || !EXT_FIELD_KEY_RE.test(f.key) || FORBIDDEN_FIELD_KEYS.has(f.key)) return null
+          if (typeof f.type !== 'string' || (!PUBLIC_SETTING_TYPES.has(f.type) && !SECRET_SETTING_TYPES.has(f.type))) return null
+          types[f.key] = f.type
+          if (SECRET_SETTING_TYPES.has(f.type)) {
+            secrets.add(f.key)
+            publicFields.delete(f.key)
+          } else if (!secrets.has(f.key)) {
+            publicFields.add(f.key)
+          }
+        }
+      }
+      if (parsed.secrets !== undefined) {
+        if (!Array.isArray(parsed.secrets)) return null
+        for (const key of parsed.secrets) {
+          if (typeof key !== 'string' || !EXT_FIELD_KEY_RE.test(key) || FORBIDDEN_FIELD_KEYS.has(key)) return null
+          secrets.add(key)
+          publicFields.delete(key)
+          types[key] = 'password'
+        }
+      }
+      // defaults 仅校验结构合法性，不直接授予公开权限（必须有 settings 或 secrets 显式分类）
+      if (parsed.defaults !== undefined) {
+        if (!parsed.defaults || typeof parsed.defaults !== 'object' || Array.isArray(parsed.defaults)) return null
+        for (const k of Object.keys(parsed.defaults)) {
+          if (!EXT_FIELD_KEY_RE.test(k) || FORBIDDEN_FIELD_KEYS.has(k)) return null
+        }
+      }
+      if (!publicFields.size && !secrets.size) return null
+      return { publicFields: [...publicFields], secrets: [...secrets], types }
+    } catch {
+      return null
+    }
+  }
+  return null
+}
+
 /** 检查模块定义，返回出错原因（没问题返回空串）。 */
 export function checkDef(def, id) {
   if (!def || typeof def !== 'object') return '入口文件要 export default 一个对象（看 API.md）'
@@ -158,9 +215,15 @@ export function rewriteImports(code, fromKey, keep = new Set()) {
  * @param {string} o.version     插件版本
  * @param {object[]} o.builtins  内置模块定义（按启动顺序）
  */
-export function createModules({ ctx, core, getConfig, setConfig, logger, version, builtins }) {
+export function createModules({ ctx, core, getConfig, setConfig, updateCoreConfig = null, logger, version, builtins }) {
   const log = logger.child('modules')
   const builtinDefs = new Map(builtins.map((d) => [d.id, d]))
+  resetExtAuth()
+  for (const def of builtinDefs.values()) {
+    const publicFields = (def.settings || []).filter((f) => f && f.key && f.type !== 'password').map((f) => f.key)
+    const secrets = (def.settings || []).filter((f) => f && f.key && f.type === 'password').map((f) => f.key)
+    if (publicFields.length || secrets.length) registerStaticExtAuth(def.id, { publicFields, secrets })
+  }
   const live = new Map() // id → 运行中的模块（见 start）
   const errors = new Map() // id → { message, at }  启动失败 / 加载失败
   const routes = new Map() // 完整路径 → { id, handler }
@@ -202,6 +265,7 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
       // ---- 配置 ----
       config: () => getConfig(),
       setConfig: (patch) => setConfig(typeof patch === 'function' ? patch(getConfig()) : deepMerge(getConfig(), patch)),
+      updateCoreConfig: (patch, opts) => typeof updateCoreConfig === 'function' ? updateCoreConfig(patch, opts) : Promise.resolve({ ok: false, status: 503, error: 'CORE_CONFIG_UNAVAILABLE', message: 'Core 配置写入通道不可用' }),
       settings: () => ({ ...(def.defaults || {}), ...(getConfig().ext?.[id] || {}) }),
       saveSettings: (patch) => {
         const cfg = getConfig()
@@ -312,13 +376,29 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
   async function start(def, source, extra = {}) {
     const id = def.id
     const rec = { id, def, source, exports: null, offs: [], tools: [], contexts: [], rules: [], commands: [], dshTools: [], errors: [], startedAt: Date.now(), ...extra }
-    // 设置里的密码字段不回传给面板
-    for (const f of def.settings || []) if (f && f.type === 'password' && f.key) registerSecretField(['ext', id, f.key])
-    // 设置的默认值补进配置（面板表单直接有值可改；已经填过的不动）
-    if (def.defaults && typeof def.defaults === 'object') {
+    if (source === 'user') {
+      const decl = readStaticUserManifest({ id, dir: extra.dir })
+      if (decl) {
+        registerStaticExtAuth(id, decl)
+        activateExtAuth(id)
+      } else {
+        revokeDeletedExtAuth(id)
+      }
+    } else {
+      activateExtAuth(id)
+    }
+    // 仅补齐静态声明允许的默认值（运行时未声明字段不得写入配置）；Core 尚未就绪时不阻断模块启动
+    const effAuth = getEffectiveExtAuth(id)
+    if (effAuth && def.defaults && typeof def.defaults === 'object') {
       const cur = getConfig().ext?.[id] || {}
-      const missing = Object.keys(def.defaults).filter((k) => !(k in cur))
-      if (missing.length) setConfig({ ...getConfig(), ext: { ...getConfig().ext, [id]: { ...Object.fromEntries(missing.map((k) => [k, def.defaults[k]])), ...cur } } })
+      const missing = Object.keys(def.defaults).filter((k) => effAuth.fields.has(k) && !(k in cur))
+      if (missing.length) {
+        try {
+          setConfig({ ...getConfig(), ext: { ...getConfig().ext, [id]: { ...Object.fromEntries(missing.map((k) => [k, def.defaults[k]])), ...cur } } })
+        } catch (error) {
+          log.debug?.(`模块「${id}」写入默认设置暂缓：`, error.message)
+        }
+      }
     }
     live.set(id, rec)
     errors.delete(id)
@@ -357,8 +437,12 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
 
   function stop(id, { quiet = false } = {}) {
     const rec = live.get(id)
-    if (!rec) return false
+    if (!rec) {
+      revokeExtAuth(id)
+      return false
+    }
     live.delete(id)
+    revokeExtAuth(id)
     generation++ // 模块被停掉/替换：工具清单或实例变了，下一轮重挂
     for (const off of rec.offs.reverse()) { try { off() } catch (error) {} }
     try { rec.exports?.dispose?.() } catch (error) {}
@@ -399,6 +483,7 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
       const why = checkDef(def, u.id)
       if (why) throw new Error(why)
     } catch (error) {
+      revokeExtAuth(u.id)
       errors.set(u.id, { message: String(error.message || error).slice(0, 800), at: Date.now(), source: 'user', fallback: builtinDefs.has(u.id) })
       log.warn(`模块「${u.id}」加载失败：`, error.message)
       userSeen.set(u.id, { ...u, stamp: stampOf(u.dir) })
@@ -443,13 +528,22 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
   function sync() {
     if (syncing) return syncing
     syncing = (async () => {
-      const users = isUserOn() ? scanUser() : []
-      const ids = new Set([...builtinDefs.keys(), ...users.map((u) => u.id), ...live.keys()])
+      const diskUsers = scanUser()
+      const users = isUserOn() ? diskUsers : []
+      // 重建静态声明映射，确保被删除或清单损坏的扩展立即撤销授权
+      for (const u of diskUsers) {
+        const decl = readStaticUserManifest(u)
+        if (decl) registerStaticExtAuth(u.id, decl)
+        else revokeDeletedExtAuth(u.id)
+      }
+      const diskIds = new Set(diskUsers.map((u) => u.id))
+      const ids = new Set([...builtinDefs.keys(), ...users.map((u) => u.id), ...live.keys(), ...userSeen.keys()])
       for (const id of ids) {
+        if (!builtinDefs.has(id) && !diskIds.has(id)) revokeDeletedExtAuth(id)
         const want = wanted(id, users)
         const rec = live.get(id)
         const u = users.find((x) => x.id === id)
-        if (!want) { if (rec) stop(id); continue }
+        if (!want) { if (rec) stop(id); else revokeExtAuth(id); continue }
         if (want === 'builtin') {
           if (rec && rec.source === 'builtin') continue
           if (rec) stop(id)
@@ -460,7 +554,10 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
         // 自己写的：没跑、换了文件、改过 → (重新)加载
         const seen = userSeen.get(id)
         const changed = !seen || seen.file !== u.file || seen.stamp !== stampOf(u.dir)
-        if (rec && rec.source === 'user' && !changed) continue
+        if (rec && rec.source === 'user' && !changed) {
+          if (!readStaticUserManifest(u)) revokeDeletedExtAuth(id)
+          continue
+        }
         if (!changed && (!rec || rec.fallback)) continue // 上次加载失败、文件也没改：等改了再试
         if (rec) stop(id, { quiet: true })
         if (seen && changed) log.info(`模块「${id}」文件改了，重新加载`)
@@ -480,6 +577,7 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
   /** 强制重新加载一个模块（面板「重新加载」）。 */
   async function reload(id) {
     if (live.has(id)) stop(id, { quiet: true })
+    else revokeExtAuth(id)
     errors.delete(id)
     userSeen.delete(id)
     await sync()
@@ -489,6 +587,7 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
   function dispose() {
     clearInterval(watching)
     for (const id of [...live.keys()].reverse()) stop(id, { quiet: true })
+    resetExtAuth()
   }
 
   // ---------- 事件 ----------
@@ -610,8 +709,44 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
         tools: rec ? toolNames(rec) : [],
         commands: rec ? rec.commands.map((c) => c.name) : [],
         routes: [...routes].filter(([, r]) => r.id === id).map(([p]) => p.replace('/aurabot/api', '')),
-        settings: rec?.source === 'user' || (!rec && u) ? (def.settings || []) : [],
-        defaults: def.defaults || {},
+        settings: (() => {
+          if (rec?.source !== 'user') return []
+          const eff = getEffectiveExtAuth(id)
+          if (!eff) return []
+          const out = []
+          for (const f of def.settings || []) {
+            if (!f || !eff.fields.has(f.key)) continue
+            const isSecret = eff.secrets.has(f.key)
+            const safeType = isSecret ? 'password' : (eff.types?.[f.key] || (PUBLIC_SETTING_TYPES.has(f.type) ? f.type : 'text'))
+            const item = { key: f.key, type: safeType }
+            if (typeof f.label === 'string') item.label = f.label
+            if (typeof f.hint === 'string' && !isSecret) item.hint = f.hint
+            if (typeof f.placeholder === 'string' && !isSecret) item.placeholder = f.placeholder
+            if (!isSecret && safeType === 'number') {
+              if (Number.isFinite(f.min)) item.min = f.min
+              if (Number.isFinite(f.max)) item.max = f.max
+              if (Number.isFinite(f.step)) item.step = f.step
+            }
+            if (!isSecret && safeType === 'select' && Array.isArray(f.options)) {
+              item.options = f.options
+                .filter((o) => typeof o === 'string' || (o && typeof o === 'object' && typeof o.value === 'string'))
+                .map((o) => (typeof o === 'string' ? o : { value: o.value, label: typeof o.label === 'string' ? o.label : o.value }))
+            }
+            out.push(item)
+          }
+          return out
+        })(),
+        defaults: (() => {
+          if (rec?.source !== 'user') return {}
+          const eff = getEffectiveExtAuth(id)
+          if (!eff || !def.defaults || typeof def.defaults !== 'object') return {}
+          const out = {}
+          for (const [k, v] of Object.entries(def.defaults)) {
+            if (eff.secrets.has(k) || !eff.publicFields.has(k)) continue
+            if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out[k] = v
+          }
+          return out
+        })(),
         panel: Boolean(rec?.source === 'user' && def.panel),
         tab: def.tab || '',
         keepPanel: Boolean(def.keepPanel),
@@ -710,6 +845,23 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
     listen: (event, fn) => { const item = { id: '@core', fn }; listeners.set(event, [...(listeners.get(event) || []), item]); return () => listeners.set(event, (listeners.get(event) || []).filter((x) => x !== item)) }, contextFor, rules, commands, dshTools, builtinOff, handle,
     hasRoute: (path) => routes.has(path),
     dir: userDir,
+    registerAllSecrets: () => {
+      const diskUsers = scanUser()
+      const validIds = new Set([...builtinDefs.keys(), ...diskUsers.map((u) => u.id)])
+      for (const id of live.keys()) {
+        if (!validIds.has(id)) revokeDeletedExtAuth(id)
+      }
+      for (const def of builtinDefs.values()) {
+        const publicFields = (def.settings || []).filter((f) => f && f.key && f.type !== 'password').map((f) => f.key)
+        const secrets = (def.settings || []).filter((f) => f && f.key && f.type === 'password').map((f) => f.key)
+        if (publicFields.length || secrets.length) registerStaticExtAuth(def.id, { publicFields, secrets })
+      }
+      for (const u of diskUsers) {
+        const decl = readStaticUserManifest(u)
+        if (decl) registerStaticExtAuth(u.id, decl)
+        else revokeDeletedExtAuth(u.id)
+      }
+    },
   }
 }
 

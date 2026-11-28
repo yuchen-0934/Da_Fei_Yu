@@ -11,6 +11,7 @@ import { MemoryCoreClient } from './memory-core-client.js'
 import { NOTE_CACHE_TTL_MS } from './offline/offline-continuity.mjs'
 import { composeTransientBias } from '../persona/transient-bias.js'
 import { createIdentityResolver, INVALID_IDENTITY_SCOPE } from '../identity-scope.js'
+import { dataDir, readJson, writeJson } from '../core/store.js'
 
 /**
  * 从 chatId 反解出规范化的 chat 元数据 (WP0 / M1)
@@ -415,7 +416,7 @@ export function createMemoryCoreAdapter({
       const res = await memoryClient.search({
         query: q,
         about,
-        limit: 4,
+        limit: Math.max(0, Math.min(20, Number(getConfig()?.memory?.recallCount) || 4)),
         mode: 'core',
         requester: boundary.requester,
         context: ctxText,
@@ -801,6 +802,51 @@ export function createMemoryCoreAdapter({
     return null
   }
 
+  const maintenanceFile = () => dataDir('memory-maintenance.json')
+  const loadMaintenance = () => readJson(maintenanceFile(), { slots: [], lastAt: 0 })
+  const shanghaiNow = () => {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date())
+    const get = (type) => parts.find((part) => part.type === type)?.value || ''
+    return { day: `${get('year')}-${get('month')}-${get('day')}`, minutes: Number(get('hour')) * 60 + Number(get('minute')) }
+  }
+
+  async function consolidate({ includeToday = true } = {}) {
+    if (typeof memoryClient.triggerReflection !== 'function') return { ok: false, message: '当前 Core 不支持记忆反思接口' }
+    const reflection = await memoryClient.triggerReflection({ includeToday }).catch((error) => ({ ok: false, error: error.message }))
+    if (!reflection?.ok || reflection.data?.ok === false) {
+      return { ok: false, message: reflection?.data?.error || reflection?.error || 'Core 记忆反思失败', reflection }
+    }
+    let lifecycle = null
+    if (typeof memoryClient.runLifecycleSweep === 'function') {
+      lifecycle = await memoryClient.runLifecycleSweep({ dryRun: false }).catch((error) => ({ ok: false, error: error.message }))
+    }
+    const state = loadMaintenance()
+    state.lastAt = Date.now()
+    state.slots = [...new Set([...(state.slots || []), `${shanghaiNow().day}#manual`])].slice(-50)
+    writeJson(maintenanceFile(), state)
+    return { ok: true, message: lifecycle?.ok ? 'Core 反思与生命周期整理已完成' : 'Core 反思已完成；生命周期清理未执行或无权限', reflection, lifecycle, lastConsolidate: state.lastAt }
+  }
+
+  async function tick() {
+    const flush = await memoryClient.flushOutbox?.()
+    const memory = getConfig()?.memory || {}
+    if (memory.enabled === false || memory.dailyConsolidate !== true) return flush
+    const now = shanghaiNow()
+    const state = loadMaintenance()
+    const done = new Set(state.slots || [])
+    for (const value of memory.consolidateTimes || []) {
+      const [hour, minute] = String(value).split(':').map(Number)
+      const slot = `${now.day}#${value}`
+      if (now.minutes < hour * 60 + minute || done.has(slot)) continue
+      const result = await consolidate({ includeToday: true })
+      if (!result.ok) return flush
+      done.add(slot)
+      state.slots = [...done].slice(-50)
+      writeJson(maintenanceFile(), state)
+    }
+    return flush
+  }
+
   return {
     isMemoryCoreAdapter: true,
     client: memoryClient,
@@ -938,7 +984,8 @@ export function createMemoryCoreAdapter({
 
       return Math.min(1, score)
     },
-    tick: () => memoryClient.flushOutbox?.(), // Only retries pending Core requests.
+    tick,
+    lastConsolidate: () => loadMaintenance().lastAt || 0,
     stats: async () => {
       const h = await memoryClient.health().catch(() => null)
       return (h && h.ok && h.data) ? h.data : { status: 'offline' }
@@ -958,12 +1005,12 @@ export function createMemoryCoreAdapter({
     update: async () => ({ ok: false, message: 'Core 权威单写者模式下请通过 Core API 进行记忆修改' }),
     remove: async () => ({ ok: false, message: 'Core 权威单写者模式下请通过 Core 归档/遗忘流程处理' }),
     restore: async () => ({ ok: false, message: '请使用 Core 记忆管理接口' }),
-    consolidate: async () => ({ ok: true, message: 'Core 独立接管每日记忆整理' }),
-    setProfile: () => {},
+    consolidate,
+    setProfile: () => ({ ok: false, message: 'Core 权威单写者模式下请通过 Core API 管理人物档案' }),
     buildProfile: async () => false,
     importCandidates: async () => [],
     importCommit: () => 0,
-    setStyle: () => {},
-    setInsights: () => {},
+    setStyle: () => ({ ok: false, message: 'Core 权威单写者模式下请通过 Core API 管理说话方式' }),
+    setInsights: () => ({ ok: false, message: 'Core 权威单写者模式下请通过 Core API 管理相处经验' }),
   }
 }

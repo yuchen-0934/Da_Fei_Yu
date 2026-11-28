@@ -168,7 +168,6 @@ export function restorePortable({
         dataDirAbs: targetAbs,
         identityId: restoredIdentity.identity_id,
         ownerQQ: requireOwnerQQ(cfg),
-        search: manifest.config?.search || { defaultMode: 'core', defaultLimit: 6 },
         callers: {
           restore_smoke: {
             token: 'internal-restore-smoke-token',
@@ -176,10 +175,15 @@ export function restorePortable({
             perms: ['search', 'restore:verify'],
           },
         },
+        ...cfg,
+        root: cfg.root,
+        configPath: cfg.configPath,
+        dataDirAbs: targetAbs,
+        identityId: restoredIdentity.identity_id,
+        search: { ...(cfg.search || {}), ...(manifest.config?.search || {}), defaultLimit: 5 },
         tokenMap: new Map([
           ['internal-restore-smoke-token', restoreCaller],
         ]),
-        ...cfg,
       }
       const store = createStore({ db: restoredDb, cfg: activeCfg })
 

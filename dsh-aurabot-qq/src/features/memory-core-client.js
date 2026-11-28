@@ -73,6 +73,22 @@ export class MemoryCoreClient {
     return this.fetchWithTimeout('/health', 'GET')
   }
 
+  async getConfig() {
+    return this.fetchWithTimeout('/v1/config', 'GET')
+  }
+
+  async updateConfig({ patch, mode = 'merge', expectedRevision = null } = {}) {
+    return this.fetchWithTimeout('/v1/config', 'POST', { patch, mode, expectedRevision })
+  }
+
+  async triggerReflection(payload = {}) {
+    return this.fetchWithTimeout('/v1/reflection/trigger', 'POST', payload, null, 20000)
+  }
+
+  async runLifecycleSweep(payload = {}) {
+    return this.fetchWithTimeout('/v1/lifecycle/sweep', 'POST', payload, null, 20000, this.adminToken || this.token)
+  }
+
   async search({ query, about, limit = 6, mode = 'core', requester, context, layers, includeEpisodes }) {
     return this.fetchWithTimeout('/v1/search', 'POST', {
       query,
