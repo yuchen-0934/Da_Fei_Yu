@@ -237,7 +237,11 @@
     "repository": "https://github.com/yuchen-0934/Da_Fei_Yu.git",
     "visibility": "private",
     "localMonorepoPath": "D:/DaFeiYu/Source-Code/DaFeiYu-Monorepo",
-    "status": "PENDING_COMMIT_TAG_PUSH",
+    "status": "TAGGED_AND_PUBLISHED",
+    "authorityTag": "aurabot-pre-v2-authority-2026-11-28",
+    "sourcePushCommit": "580c51a914674f37efdd002ac3c533380a5f1f5c",
+    "finalRemoteCommit": "RESOLVED_BY_TAG",
+    "remoteSubtreeVerification": "PASS",
     "pluginSubtreeTree": "c8731d675463aa727d10c4ede1a65c8ccf10ddf0",
     "coreSubtreeTree": "f021b303f165e8c49a2bb2f4a432d399715a1234"
   },

@@ -155,6 +155,7 @@ Plugin 早期中间 Tag `aurabot-plugin-pre-v2-authority-2026-11-28` 保留不�
 - 没有轮换 SnowLuma 密码。
 - 没有轮换 Core Token。
 - 没有执行 Plugin `credentialDir` DPAPI 迁移。
+- 备份目录中退役 Pet 的 `host-token` 已用 DPAPI 加密，明文副本已移除并登记到回滚资产。
 - Plugin 现有 Core Token 与 Core 配置哈希一致，真实只读请求通过。
 - Core 配置递归语义差异为 0。
 - SnowLuma 重启后 `attachBot` 报告配置密码漂移；直接 OneBot WS 不受影响，仍为单连接。
@@ -181,12 +182,13 @@ Plugin 早期中间 Tag `aurabot-plugin-pre-v2-authority-2026-11-28` 保留不�
 
 - 仓库：`https://github.com/yuchen-0934/Da_Fei_Yu.git`
 - 本地备份仓：`D:/DaFeiYu/Source-Code/DaFeiYu-Monorepo`
-- 目标 Authority Tag：`aurabot-pre-v2-authority-2026-11-28`
-- Plugin 子树 Tree：`c8731d675463aa727d10c4ede1a65c8ccf10ddf0`，与 canonical 完全一致。
-- Core 子树 Tree：`f021b303f165e8c49a2bb2f4a432d399715a1234`，与 canonical 完全一致。
+- 首个权威源码提交：`580c51a914674f37efdd002ac3c533380a5f1f5c`，已非强推上线 `main`。
+- Authority Tag：`aurabot-pre-v2-authority-2026-11-28`。
+- Plugin 子树 Tree：`c8731d675463aa727d10c4ede1a65c8ccf10ddf0`，远端核对与 canonical 完全一致。
+- Core 子树 Tree：`f021b303f165e8c49a2bb2f4a432d399715a1234`，远端核对与 canonical 完全一致。
 - 旧 `main` 与旧 Tag `a2213821e7c2be6e13f8d76159c52fec66216bba` 保留为历史，不移动、不强推。
 
-最终提交、Tag 推送与远端核验结果记录在 `PRODUCTION-ACCEPTANCE.json`。
+最终 Tag 指向的提交由 Tag 自身解析；远端核验结果记录在 `PRODUCTION-ACCEPTANCE.json`。
 
 ## 11. 明确未执行的动作
 

@@ -1,6 +1,6 @@
 {
   "authorityTag": "aurabot-pre-v2-authority-2026-11-28",
-  "createdAt": "2026-11-28T12:19:33.103Z",
+  "createdAt": "2026-11-28T12:23:15.855Z",
   "sources": {
     "memoryCore": {
       "commit": "896bc457627a51b3d8e3e7d2fe5e08b9f962bd42",
@@ -34,8 +34,8 @@
     },
     {
       "path": "AURABOT-AUTHORITY-MANIFEST.json",
-      "sha256": "7a1b7766af7423670ea916e3086ef0e43ee78afbef7f725300e8a3f3e2f4155a",
-      "bytes": 10629
+      "sha256": "50d48e6f0eb93269a7fbd2995d8b8de4345f6c552b53b8b673db9249c6d8e40a",
+      "bytes": 10838
     },
     {
       "path": "config/memory-core-prod.example.json",
@@ -869,8 +869,8 @@
     },
     {
       "path": "Manifests/PRODUCTION-ACCEPTANCE.json",
-      "sha256": "2a22de5e0ed020910f814ca38231b193cd50bdc0baeadb6edf5fc60874485e30",
-      "bytes": 11510
+      "sha256": "ac80e4ab73c6cb19d1f9b27fdee7d6d4dc76cd2680a48f20a293613feed318c1",
+      "bytes": 12121
     },
     {
       "path": "memory-core-r3/.gitattributes",
@@ -1379,8 +1379,8 @@
     },
     {
       "path": "Reports/AURABOT-PRE-V2-AUTHORITY-001-REPORT.md",
-      "sha256": "26ecf4b10e5fa51203e3ad47364c2a2d792ee971e0d80e25cbb91b2303d334b7",
-      "bytes": 10745
+      "sha256": "f4a5ca5759fab3be490e31d3895d37a5bcde6da3de20310b7319122577b1ba6c",
+      "bytes": 11005
     },
     {
       "path": "scripts/start-project.cmd",
