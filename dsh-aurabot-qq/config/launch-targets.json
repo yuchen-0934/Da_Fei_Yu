@@ -16,7 +16,7 @@
       "requiresProductionAuthorization": false
     },
     "dsh-web-prod": {
-      "description": "生产 DSH Web 入口（与现役 wrapper 相同参数）。待授权：生产 wrapper 本身尚未接入预检",
+      "description": "生产 DSH Web 入口（与现役 wrapper 相同参数）；wrapper 启动前执行 DSH 自身外部依赖预检",
       "program": "{DSH_CLI}",
       "programRunner": "{NODE}",
       "args": ["--profile", "web", "--port", "43121", "--no-open"],
@@ -28,7 +28,7 @@
       "requiresProductionAuthorization": true
     },
     "snowluma-prod": {
-      "description": "生产 SnowLuma 入口（与现役 wrapper 相同参数）。待授权",
+      "description": "生产 SnowLuma 入口（与现役 wrapper 相同参数）；wrapper 启动前执行 SnowLuma 自身外部依赖预检",
       "program": "{SNOWLUMA_NODE}",
       "args": ["{SNOWLUMA_DIR}\\index.mjs"],
       "cwd": "{SNOWLUMA_DIR}",

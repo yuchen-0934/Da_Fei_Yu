@@ -10,6 +10,10 @@ export const MENTAL_DEFAULTS = {
   mood: '平静',
   valence: 0,
   energy: 0.8,
+  // Memory Core endocrine.js 的权威四维基线；插件只读映射，不另建状态源。
+  curiosity: 0.5,
+  irritation: 0,
+  attachment: 0.8,
   resource_stress: 0.1,
   fatigue: 0.2,
   social_drive: 0.6,
@@ -45,13 +49,12 @@ export function createBehaviorContext({
   getConfig = null,
   log = console,
   ttlMs = 45_000,
-  getPurposeBias = null,
 } = {}) {
   let cachedSnapshot = null
   let cachedAt = 0
   let lastMental = null // 只读投影用：最近一次真实内分泌快照，invalidate 不清空
   let intentSeq = 0
-  const intents = [] // 单一意图池：purpose_nudge 等纯数据在这里排队，由 companion 主心跳消费
+  const intents = [] // 单一意图池：主动追问等纯数据在这里排队，由 companion 主心跳消费
 
   function lastPrivateAt() {
     return Math.max(hub?.lastOwnerChatAt || 0, hub?.lastBotToOwner?.at || 0)
@@ -65,12 +68,12 @@ export function createBehaviorContext({
 
   /**
    * 把一个「意图」放进池子，不发送、不生成、不落盘。
-   * 典型：purpose 只负责产 { type:'purpose_nudge', priority:1, content, expiresAt }。
+   * 典型：主动追问产生 { type:'speakup_nudge', priority:1, content, expiresAt }。
    */
   function pushIntent(intent = {}) {
     const now = Date.now()
     pruneIntents(now)
-    const type = String(intent.type || 'purpose_nudge')
+    const type = String(intent.type || 'speakup_nudge')
     const content = String(intent.content || '')
     if (!content) return null
     const duplicate = intents.some((x) => x.type === type && x.content === content)
@@ -105,11 +108,6 @@ export function createBehaviorContext({
     return intents.map((x) => ({ ...x }))
   }
 
-  function readPurposeBias() {
-    if (typeof getPurposeBias !== 'function') return null
-    try { return getPurposeBias() || null } catch (error) { return null }
-  }
-
   async function fetchMentalState() {
     if (!memoryAdapter?.client) {
       return { ...MENTAL_DEFAULTS, coreOffline: true, stressHigh: false, exhausted: false }
@@ -122,7 +120,10 @@ export function createBehaviorContext({
 
       const valence = Number(current.valence ?? 0)
       const energy = Number(current.energy ?? 0.8)
-      const resource_stress = Number(current.resource_stress ?? 0.1)
+      const curiosity = Number(current.curiosity ?? MENTAL_DEFAULTS.curiosity)
+      const irritation = Number(current.irritation ?? MENTAL_DEFAULTS.irritation)
+      const attachment = Number(current.attachment ?? MENTAL_DEFAULTS.attachment)
+      const resource_stress = Number(current.resource_stress ?? MENTAL_DEFAULTS.resource_stress)
       const fatigue = Number(current.fatigue ?? 0.2)
       const social_drive = Number(current.social_drive ?? 0.6)
       const mood = current.mood || (valence > 0.3 ? '开心' : valence < -0.3 ? '低落' : '平静')
@@ -131,6 +132,9 @@ export function createBehaviorContext({
         mood,
         valence,
         energy,
+        curiosity,
+        irritation,
+        attachment,
         resource_stress,
         fatigue,
         social_drive,
@@ -410,7 +414,6 @@ export function createBehaviorContext({
         'joke_rhetorical',     // 玩笑式反问
         'token_begging',       // 无关的 Token 讨要
         'frivolous_mockery',   // 嬉皮笑脸和娱乐化调侃
-        'desktop_pet_tone',    // 与议题不相称的桌宠语气
       ] : [],
       retained_traits: seriousCheck.isSerious ? [
         'sincere',
@@ -421,7 +424,6 @@ export function createBehaviorContext({
       recommendation: seriousCheck.isSerious
         ? { ...recommendation, tone: '严肃克制、尊重真诚' }
         : recommendation,
-      purposeBias: readPurposeBias(),
       pendingIntents: listIntents({ now }),
       topicInspirations,
     }
@@ -437,7 +439,7 @@ export function createBehaviorContext({
   function peek() {
     if (cachedSnapshot) return cachedSnapshot
     if (!lastMental) return null
-    return { mental: lastMental, purposeBias: readPurposeBias() }
+    return { mental: lastMental }
   }
 
   return {

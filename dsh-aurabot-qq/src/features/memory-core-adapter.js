@@ -272,12 +272,11 @@ export function createMemoryCoreAdapter({
     }
 
     // L2 瞬态偏置（C10 能力在 IDENTITY-ASSEMBLY-001 下的唯一规范实现）：
-    // 只在本轮确有心情/目的/严肃信号时注入，不常驻、不进缓存、不重复 traits。
+    // 只在本轮确有心情或严肃信号时注入，不常驻、不进缓存、不重复 traits。
     let runtime = null
     try { runtime = behaviorContext?.peek?.() || null } catch {}
     const transientBias = composeTransientBias({
       moodHint: pack.dynamicMoodHint || '',
-      purposeBias: runtime?.purposeBias || null,
       toneProfile: runtime?.tone_profile || 'normal',
       serious: Boolean(runtime?.serious_topic),
     })

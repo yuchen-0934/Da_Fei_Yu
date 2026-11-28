@@ -54,7 +54,7 @@ function makeAdapter(client, behaviorContext = null) {
 
 console.log('\n== 1. 装配顺序：identity(L0/L1) → 连续性便签 → L2 瞬态偏置 ==')
 {
-  const bc = { peek: () => ({ serious_topic: true, purposeBias: { text: '安静陪着' }, tone_profile: 'normal' }) }
+  const bc = { peek: () => ({ serious_topic: true, tone_profile: 'normal' }) }
   const adapter = makeAdapter(makeClient({ pack: { dynamicMoodHint: '有点低落' } }), bc)
   const text = await adapter.contextFor(ownerChat, 's1')
   const identityText = adapter.currentIdentityText(ownerChat)
@@ -64,7 +64,6 @@ console.log('\n== 1. 装配顺序：identity(L0/L1) → 连续性便签 → L2 �
   ok(text.indexOf('【连续性便签】') < text.indexOf('【L2 瞬态偏置】'), 'L2 必须排在连续性便签之后（最后才丢）')
   ok(text.includes('严肃议题'), '严肃议题必须进入 L2')
   ok(text.includes('有点低落'), 'Core 的 dynamicMoodHint 必须进入 L2')
-  ok(text.includes('安静陪着'), 'purposeBias 必须进入 L2')
   ok(!text.includes('【习得特质】旧格式'), '有 identityBlock 时不得再拼旧 formattedTraits（避免重复）')
 }
 

@@ -5,8 +5,8 @@
  * 
  * 职责：
  * 1. F1: 合法静默退出协议 (NO_REPLY / no_reply 工具 / 空输出合法静默 / NO_REPLY 与工具冲突安全丢弃)
- * 2. F2: ReAct 工具循环双熔断 (MAX_TOOL_STEPS=8 轮 / MAX_TOOL_CALLS_PER_TURN=12 次 / 重复工具调用二级拦截：2次软拒、3次硬断)
- * 3. F3: 单回合上下文硬上限 (MAX_TURN_INPUT_TOKENS=32000，前置预估拦截与实际用量校准)
+ * 2. F2: ReAct 工具循环双熔断 (MAX_TOOL_STEPS=15 轮 / MAX_TOOL_CALLS_PER_TURN=25 次 / 重复工具调用二级拦截：第3次软拒、第4次硬断)
+ * 3. F3: 单回合完整上下文硬上限 (COMPACTION_TRIGGER_TOKENS=470000，MAX_TURN_INPUT_TOKENS=500000，前置计量拦截与实际用量校准)
  * 4. F4: 消息入口 Pre-LLM Filter & 速率限制 (分享卡片/纯表情/3s被动冷却/群聊滑动1小时20回合硬上限)
  * 5. F5: 全局推理预算原子预留/结算/持久化/只读静默模式与人工解锁 (Crash-Safe Write-Ahead Reserve)
  * 6. F6: 异常日志与标准审计事件
@@ -409,6 +409,7 @@ export class ReasoningBudgetLedger {
     let estimatedTokens = 0
     let turnInputTokens = 0
     let now = Date.now()
+    let metadata = {}
 
     if (typeof optionsOrTokens === 'number') {
       estimatedTokens = optionsOrTokens
@@ -416,8 +417,15 @@ export class ReasoningBudgetLedger {
       estimatedTokens = Number(optionsOrTokens.estimatedTokens ?? optionsOrTokens.tokens ?? 0)
       turnInputTokens = Number(optionsOrTokens.turnInputTokens ?? 0)
       now = optionsOrTokens.now !== undefined ? Number(optionsOrTokens.now) : Date.now()
+      metadata = {
+        sessionId: String(optionsOrTokens.sessionId || ''),
+        turn: Number(optionsOrTokens.turn || 0),
+        step: Number(optionsOrTokens.step || 0),
+        modelCallId: String(optionsOrTokens.modelCallId || ''),
+        reservedInputTokens: Number(optionsOrTokens.reservedInputTokens || 0),
+        effectiveMaxOutputTokens: Number(optionsOrTokens.effectiveMaxOutputTokens || 0),
+      }
     }
-
     if (this.state.isReadOnlyMode) {
       return {
         allowed: false,
@@ -480,6 +488,7 @@ export class ReasoningBudgetLedger {
       totalTokens: estimatedTokens,
       status: 'RESERVED',
       turnInputTokens,
+      ...metadata,
     }
     this.state.records.push(entry)
     try {
@@ -503,46 +512,67 @@ export class ReasoningBudgetLedger {
   /**
    * 模型请求完成后真实结算
    */
-  settle({ reservationId, reservedTokens = 0, actualUsage = null, sessionId = '', turn = 0, timestamp = null, now = Date.now() }) {
+  settle({ reservationId, reservedTokens = 0, actualUsage = null, sessionId = '', turn = 0, step = 0, modelCallId = '', attemptId = '', status = 'SETTLED', timestamp = null, now = Date.now() }) {
     let inputTokens = 0
     let outputTokens = 0
     let totalTokens = 0
 
+    const existingIndex = reservationId ? this.state.records.findIndex((r) => r.id === reservationId) : -1
+    const existing = existingIndex >= 0 ? this.state.records[existingIndex] : null
+    const nonNegative = (value) => {
+      const n = Number(value)
+      return Number.isFinite(n) && n >= 0 ? n : 0
+    }
+
     if (actualUsage && (actualUsage.inputTokens !== undefined || actualUsage.promptTokens !== undefined || actualUsage.outputTokens !== undefined || actualUsage.completionTokens !== undefined)) {
-      inputTokens = Number(actualUsage.inputTokens ?? actualUsage.promptTokens ?? 0)
-      outputTokens = Number(actualUsage.outputTokens ?? actualUsage.completionTokens ?? 0)
+      inputTokens = nonNegative(actualUsage.inputTokens ?? actualUsage.promptTokens)
+      outputTokens = nonNegative(actualUsage.outputTokens ?? actualUsage.completionTokens)
       const sum = inputTokens + outputTokens
       if (sum > 0) {
+        // DSH 的 totalTokens 可能是会话累计值；真实单次消耗只取本次 input + output。
         totalTokens = sum
       } else if (actualUsage.totalTokens !== undefined) {
-        totalTokens = Number(actualUsage.totalTokens)
+        totalTokens = nonNegative(actualUsage.totalTokens)
+        inputTokens = Math.min(totalTokens, nonNegative(existing?.reservedInputTokens))
+        outputTokens = Math.max(0, totalTokens - inputTokens)
       } else {
-        totalTokens = reservedTokens || 100
+        totalTokens = nonNegative(reservedTokens || existing?.reservedTokens) || 100
+        inputTokens = Math.min(totalTokens, nonNegative(existing?.reservedInputTokens))
+        outputTokens = Math.max(0, totalTokens - inputTokens)
       }
     } else if (actualUsage && actualUsage.totalTokens !== undefined) {
-      totalTokens = Number(actualUsage.totalTokens)
-      inputTokens = totalTokens
+      totalTokens = nonNegative(actualUsage.totalTokens)
+      inputTokens = Math.min(totalTokens, nonNegative(existing?.reservedInputTokens))
+      outputTokens = Math.max(0, totalTokens - inputTokens)
     } else {
-      totalTokens = reservedTokens || 100
-      inputTokens = totalTokens
+      // 无回执的已发起调用保守按预留结算，避免未知用量被记成 0。
+      totalTokens = nonNegative(reservedTokens || existing?.reservedTokens) || 100
+      inputTokens = Math.min(totalTokens, nonNegative(existing?.reservedInputTokens))
+      outputTokens = Math.max(0, totalTokens - inputTokens)
     }
 
     const recordTime = timestamp !== null ? Number(timestamp) : now
 
-    const existingIndex = reservationId ? this.state.records.findIndex((r) => r.id === reservationId) : -1
-    if (existingIndex >= 0) {
-      const entry = this.state.records[existingIndex]
-      entry.status = 'SETTLED'
-      entry.actualTokens = totalTokens
-      entry.totalTokens = totalTokens
-      entry.inputTokens = inputTokens
-      entry.outputTokens = outputTokens
-      entry.sessionId = String(sessionId || entry.sessionId || '')
-      entry.turn = Number(turn || entry.turn || 0)
-      entry.settledAt = now
+    if (existing) {
+      // RESERVED 是唯一可继续结算的状态；UNKNOWN/FAILED 等终态幂等，
+      // 防止迟到事件或重复收尾覆盖保守账本、重复放大用量。
+      if (existing.status !== 'RESERVED') {
+        return { totalTokens: Number(existing.totalTokens || 0), inputTokens: Number(existing.inputTokens || 0), outputTokens: Number(existing.outputTokens || 0) }
+      }
+      existing.status = status
+      existing.actualTokens = totalTokens
+      existing.totalTokens = totalTokens
+      existing.inputTokens = inputTokens
+      existing.outputTokens = outputTokens
+      existing.sessionId = String(sessionId || existing.sessionId || '')
+      existing.turn = Number(turn || existing.turn || 0)
+      existing.step = Number(step || existing.step || 0)
+      existing.modelCallId = String(modelCallId || existing.modelCallId || '')
+      existing.attemptId = String(attemptId || existing.attemptId || '')
+      existing.settledAt = now
       if (timestamp !== null) {
-        entry.t = recordTime
-        entry.timestamp = recordTime
+        existing.t = recordTime
+        existing.timestamp = recordTime
       }
     } else {
       this.state.records.push({
@@ -553,9 +583,12 @@ export class ReasoningBudgetLedger {
         actualTokens: totalTokens,
         inputTokens,
         outputTokens,
-        status: 'SETTLED',
+        status,
         sessionId: String(sessionId || ''),
         turn: Number(turn || 0),
+        step: Number(step || 0),
+        modelCallId: String(modelCallId || ''),
+        attemptId: String(attemptId || ''),
       })
     }
 
@@ -721,6 +754,7 @@ export class LlmCircuitBreakersManager {
     this.budgetLedger = budgetLedger || new ReasoningBudgetLedger({ log: this.log, limits: this.limits, rollingBudgetMode: this.rollingBudgetMode, throttler: this.alertThrottler })
     this.preLlmFilter = new PreLlmFilter({ log: this.log, limits: this.limits, isOwnerFn })
     this.sessionTurns = new Map() // sessionKey -> TurnState
+    this.modelCalls = new Map() // modelCallId -> 尚未结算的真实模型调用
     this.auditLogs = [] // 统一审计日志环形缓冲
   }
 
@@ -812,6 +846,135 @@ export class LlmCircuitBreakersManager {
     return this.resetTurn(key)
   }
 
+  _pendingCall({ sessionId, turn = null, step = null, modelCallId = '', attemptId = '' } = {}) {
+    const sid = this._key(sessionId)
+    if (modelCallId) return this.modelCalls.get(String(modelCallId)) || null
+    if (attemptId) {
+      for (const call of this.modelCalls.values()) {
+        if (call.sessionId === sid && call.attemptId === String(attemptId)) return call
+      }
+      return null
+    }
+    let matched = null
+    for (const call of this.modelCalls.values()) {
+      if (call.sessionId !== sid) continue
+      if (turn !== null && turn !== undefined && call.turn !== Number(turn)) continue
+      if (step !== null && step !== undefined && call.step !== Number(step)) continue
+      matched = call
+    }
+    return matched
+  }
+
+  /**
+   * 一次实际模型调用只预留一次。输入必须来自同一个完整上下文计量口径；
+   * maxTokens 使用请求最终生效值，不再被 4096 默认值截断。
+   */
+  reserveModelCall({ sessionId = '', inputTokens = 0, maxTokens = null, turn = 0, step = 0, modelCallId = '', agent = null } = {}) {
+    const sid = this._key(sessionId)
+    const pending = this._pendingCall({ sessionId: sid, turn, step })
+    if (pending) {
+      return {
+        allowed: true,
+        duplicate: true,
+        reservationId: pending.reservationId,
+        modelCallId: pending.modelCallId,
+        estimatedInputTokens: pending.reservedInputTokens,
+        reservedInputTokens: pending.reservedInputTokens,
+        effectiveMaxOutputTokens: pending.effectiveMaxOutputTokens,
+        reservedTokens: pending.reservedTokens,
+      }
+    }
+
+    const measuredInput = Math.max(0, Math.floor(Number(inputTokens) || 0))
+    const effectiveMaxOutputTokens = typeof maxTokens === 'number' && Number.isFinite(maxTokens) && maxTokens > 0
+      ? Math.floor(maxTokens)
+      : (this.limits.MAX_OUTPUT_TOKENS_PER_CALL || 4096)
+    const totalToReserve = measuredInput + effectiveMaxOutputTokens
+    const callId = String(modelCallId || randomUUID())
+    const st = this.getTurnState(sid)
+    st.turnInputTokens = measuredInput
+
+    let reserve
+    try {
+      reserve = this.budgetLedger.reserve({
+        estimatedTokens: totalToReserve,
+        turnInputTokens: measuredInput,
+        sessionId: sid,
+        turn: Number(turn || 0),
+        step: Number(step || 0),
+        modelCallId: callId,
+        reservedInputTokens: measuredInput,
+        effectiveMaxOutputTokens,
+        now: Date.now(),
+      })
+    } catch (e) {
+      reserve = { allowed: false, reason: 'LEDGER_FAULT_FAIL_CLOSED', details: e.message }
+    }
+
+    if (!reserve.allowed) {
+      st.suppressReply = true
+      st.turnTerminationState = TERMINATION_STATES.ABORTED
+      st.abortReason = FUSE_REASONS.BUDGET_EXCEEDED
+      const reasonKey = `BUDGET_RESERVE_${reserve.reason}`
+      const shouldLog = this.alertThrottler.shouldLog(reasonKey, { details: reserve.details || reserve.reason })
+      if (shouldLog) this.log?.warn?.(`[CircuitBreaker] ⚠️ 全局预算拦截 (${reserve.reason}): ${reserve.details}`)
+      this.recordAuditLog({ sessionId: sid, reason: FUSE_REASONS.BUDGET_EXCEEDED, tokenUsage: totalToReserve, details: reserve.details || reserve.reason })
+      try { agent?.cancel?.({ kind: 'hook', reason: FUSE_REASONS.BUDGET_EXCEEDED }) } catch (e) {}
+      return { allowed: false, reason: FUSE_REASONS.BUDGET_EXCEEDED, subReason: reserve.reason, details: reserve.details }
+    }
+
+    const call = {
+      sessionId: sid,
+      turn: Number(turn || 0),
+      step: Number(step || 0),
+      modelCallId: callId,
+      attemptId: '',
+      reservationId: reserve.reservationId,
+      reservedInputTokens: measuredInput,
+      effectiveMaxOutputTokens,
+      reservedTokens: totalToReserve,
+    }
+    this.modelCalls.set(callId, call)
+    st.currentReservationId = call.reservationId
+    st.reservedTokens = call.reservedTokens
+    return { allowed: true, ...call }
+  }
+
+  bindModelCall({ sessionId = '', turn = 0, step = 0, modelCallId = '', attemptId = '' } = {}) {
+    const call = this._pendingCall({ sessionId, turn, step, modelCallId })
+    if (!call || !attemptId) return null
+    call.attemptId = String(attemptId)
+    return call
+  }
+
+  settlePendingCalls({ sessionId, turn = 0 } = {}) {
+    const sid = this._key(sessionId)
+    const pending = [...this.modelCalls.values()].filter((call) => call.sessionId === sid && (turn === null || turn === undefined || call.turn === Number(turn)))
+    for (const call of pending) {
+      this.onModelResponse({
+        sessionId: sid,
+        turn: call.turn,
+        step: call.step,
+        modelCallId: call.modelCallId,
+        attemptId: call.attemptId,
+        usage: null,
+        status: 'UNKNOWN',
+      })
+    }
+    return pending.length
+  }
+
+  usageFromAssistantEvent(event) {
+    const data = event?.data || {}
+    if (data.usage) return data.usage
+    if (!Array.isArray(data.stream)) return null
+    for (let i = data.stream.length - 1; i >= 0; i--) {
+      const chunk = data.stream[i]?.chunk
+      if (chunk?.type === 'usage' && chunk.usage) return chunk.usage
+    }
+    return null
+  }
+
   /**
    * 模型显式或隐式触发静默终止时执行
    */
@@ -859,7 +1022,7 @@ export class LlmCircuitBreakersManager {
       }
     }
 
-    // 1. 批量单回合工具总调用次数上限检测 (MAX_TOOL_CALLS_PER_TURN = 8)
+    // 1. 批量单回合工具总调用次数上限检测 (MAX_TOOL_CALLS_PER_TURN = 25)
     if (st.totalToolCallCount >= this.limits.MAX_TOOL_CALLS_PER_TURN) {
       st.suppressReply = true
       st.turnTerminationState = TERMINATION_STATES.ABORTED
@@ -882,7 +1045,7 @@ export class LlmCircuitBreakersManager {
       }
     }
 
-    // 2. 工具轮次/步数上限检测 (MAX_TOOL_STEPS = 5)
+    // 2. 工具轮次/步数上限检测 (MAX_TOOL_STEPS = 15)
     const currentStep = step !== null && step !== undefined ? step : st.toolStepCount + 1
     if (st.toolStepCount >= this.limits.MAX_TOOL_STEPS && (st.currentStep === undefined || st.currentStep !== currentStep)) {
       st.suppressReply = true
@@ -971,70 +1134,50 @@ export class LlmCircuitBreakersManager {
    * 模型步骤前 Token 检查、470K 主动压缩与全局预算原子预留（强制覆盖输入估算 + 最大输出上限）
    * 支持同步直接读取与 Promise await 双模式
    */
-  beforeStep({ sessionId, messages = [], systemPromptText = '', agent = null, maxTokens = null, compactionHandler = null, contextTokens = 0, meterError = null, signal = null } = {}) {
+  beforeStep({ sessionId, messages = [], systemPromptText = '', agent = null, maxTokens = null, compactionHandler = null, contextTokens = 0, pendingInputTokens = null, meterError = null, signal = null, reserve = true, turn = 0, step = 0, modelCallId = '' } = {}) {
     const st = this.getTurnState(sessionId)
 
-    // 估算本次请求的输入 Token；contextTokens = DSH tokenMeter 测得的完整上下文（若可用）
-    let estimated = estimateMessageTokens(messages) + estimateTextTokens(systemPromptText)
+    // 宿主优先传 DSH TokenMeter 对完整上下文与待追加消息的计量；隔离调用仍可使用启发式估算。
+    const measuredPending = Number(pendingInputTokens)
+    const pendingProvided = pendingInputTokens !== null && pendingInputTokens !== undefined
+    const pendingInvalid = pendingProvided && (!Number.isFinite(measuredPending) || measuredPending < 0)
+    const estimated = pendingProvided
+      ? (pendingInvalid ? 0 : measuredPending)
+      : (estimateMessageTokens(messages) + estimateTextTokens(systemPromptText))
     const numericContext = Number(contextTokens)
-    const meterInvalid = Boolean(meterError) || (contextTokens !== null && contextTokens !== undefined && (!Number.isFinite(numericContext) || numericContext < 0))
+    const meterInvalid = pendingInvalid || Boolean(meterError) || (contextTokens !== null && contextTokens !== undefined && (!Number.isFinite(numericContext) || numericContext < 0))
     const safeContextTokens = Number.isFinite(numericContext) && numericContext > 0 ? numericContext : 0
     let projectedTurnInput = safeContextTokens > 0
       ? (safeContextTokens + estimated)
       : (st.turnInputTokens + estimated)
 
     const runBudgetReserve = (finalEstimated) => {
-      let effectiveMaxOutputTokens = this.limits.MAX_OUTPUT_TOKENS_PER_CALL || 4096
-      if (typeof maxTokens === 'number' && maxTokens > 0) {
-        effectiveMaxOutputTokens = Math.min(Math.floor(maxTokens), this.limits.MAX_OUTPUT_TOKENS_PER_CALL || 4096)
-      }
-      const totalToReserve = finalEstimated + effectiveMaxOutputTokens
-
-      let reserve
-      try {
-        reserve = this.budgetLedger.reserve({
-          estimatedTokens: totalToReserve,
-          turnInputTokens: st.turnInputTokens,
-          now: Date.now(),
-        })
-      } catch (e) {
-        reserve = { allowed: false, reason: 'LEDGER_FAULT_FAIL_CLOSED', details: e.message }
-      }
-
-      if (!reserve.allowed) {
-        st.suppressReply = true
-        st.turnTerminationState = TERMINATION_STATES.ABORTED
-        st.abortReason = FUSE_REASONS.BUDGET_EXCEEDED
-        const reasonKey = `BUDGET_RESERVE_${reserve.reason}`
-        const shouldLog = this.alertThrottler.shouldLog(reasonKey, { details: reserve.details || reserve.reason })
-        if (shouldLog) {
-          this.log?.warn?.(`[CircuitBreaker] ⚠️ 全局预算拦截 (${reserve.reason}): ${reserve.details}`)
-        }
-        this.recordAuditLog({
-          sessionId,
-          reason: FUSE_REASONS.BUDGET_EXCEEDED,
-          tokenUsage: totalToReserve,
-          details: reserve.details || reserve.reason,
-        })
-        try {
-          agent?.cancel?.({ kind: 'hook', reason: FUSE_REASONS.BUDGET_EXCEEDED })
-        } catch (e) {}
+      st.turnInputTokens = finalEstimated
+      if (!reserve) {
+        const effectiveMaxOutputTokens = typeof maxTokens === 'number' && Number.isFinite(maxTokens) && maxTokens > 0
+          ? Math.floor(maxTokens)
+          : (this.limits.MAX_OUTPUT_TOKENS_PER_CALL || 4096)
         return {
-          allowed: false,
-          reason: FUSE_REASONS.BUDGET_EXCEEDED,
-          subReason: reserve.reason,
-          details: reserve.details,
+          allowed: true,
+          reservationId: null,
+          estimatedInputTokens: finalEstimated,
+          effectiveMaxOutputTokens,
+          reservedTokens: 0,
         }
       }
-
-      st.currentReservationId = reserve.reservationId
-      st.reservedTokens = reserve.reservedTokens
+      const reserved = this.reserveModelCall({
+        sessionId,
+        inputTokens: finalEstimated,
+        maxTokens,
+        turn,
+        step,
+        modelCallId,
+        agent,
+      })
       return {
-        allowed: true,
-        reservationId: reserve.reservationId,
+        ...reserved,
         estimatedInputTokens: finalEstimated,
-        effectiveMaxOutputTokens,
-        reservedTokens: totalToReserve,
+        projectedInput: finalEstimated,
       }
     }
 
@@ -1153,7 +1296,7 @@ export class LlmCircuitBreakersManager {
       // 仅当达到 >=500K 硬上限时才在此处 Fail-Closed 拦截。
       const hardTurnLimit = this.limits.MAX_TURN_INPUT_TOKENS || 500000
       if (projectedTurnInput < hardTurnLimit) {
-        return runBudgetReserve(estimated)
+        return runBudgetReserve(projectedTurnInput)
       }
       const failRes = abortForContextLimit(
         'COMPACTION_UNAVAILABLE',
@@ -1176,34 +1319,42 @@ export class LlmCircuitBreakersManager {
     }
 
     // 正常通过并原子预留预算
-    const normalRes = runBudgetReserve(estimated)
+    const normalRes = runBudgetReserve(projectedTurnInput)
     return Object.assign(Promise.resolve(normalRes), normalRes)
   }
 
   /**
    * 模型完成/结算
    */
-  onModelResponse({ sessionId, usage = null, turn = 0 } = {}) {
-    const st = this.getTurnState(sessionId)
-    let actualInput = 0
-    if (usage && (usage.inputTokens || usage.promptTokens)) {
-      actualInput = Number(usage.inputTokens ?? usage.promptTokens)
-    } else {
-      actualInput = st.reservedTokens || 100
-    }
-    st.turnInputTokens += actualInput
+  onModelResponse({ sessionId, usage = null, turn = 0, step = 0, modelCallId = '', attemptId = '', status = 'SETTLED' } = {}) {
+    const sid = this._key(sessionId)
+    const call = this._pendingCall({ sessionId: sid, turn, step, modelCallId, attemptId })
+    if (!call) return null // 没有对应预留不得凭空生成结算记录（重复事件/非本插件调用直接忽略）
 
-    // 真实预算结算
-    this.budgetLedger.settle({
-      reservationId: st.currentReservationId,
-      reservedTokens: st.reservedTokens,
+    const st = this.getTurnState(sid)
+    const actualInput = usage && (usage.inputTokens !== undefined || usage.promptTokens !== undefined)
+      ? Number(usage.inputTokens ?? usage.promptTokens)
+      : (status === 'SETTLED' ? call.reservedInputTokens : 0)
+    st.turnInputTokens = Number.isFinite(actualInput) ? actualInput : 0
+
+    const settled = this.budgetLedger.settle({
+      reservationId: call.reservationId,
+      reservedTokens: call.reservedTokens,
       actualUsage: usage,
-      sessionId,
-      turn,
+      sessionId: sid,
+      turn: call.turn,
+      step: call.step,
+      modelCallId: call.modelCallId,
+      attemptId: call.attemptId || attemptId,
+      status,
       now: Date.now(),
     })
-    st.currentReservationId = null
-    st.reservedTokens = 0
+    this.modelCalls.delete(call.modelCallId)
+    if (st.currentReservationId === call.reservationId) {
+      st.currentReservationId = null
+      st.reservedTokens = 0
+    }
+    return settled
   }
 
   /**
@@ -1281,7 +1432,9 @@ export class LlmCircuitBreakersManager {
       }
     }
 
-    // 回合结束同步重置回合内状态（步数、签名表、压制标记），严禁残留跨回合
+    // 回合结束同步重置回合内状态（步数、签名表、压制标记），严禁残留跨回合。
+    // 若宿主在发起调用后、回执前失败，未结算预留按 UNKNOWN 保守结算，不静默丢弃。
+    this.settlePendingCalls({ sessionId: key, turn: st.turnNumber })
     this.resetTurn(key)
 
     return result

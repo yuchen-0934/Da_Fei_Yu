@@ -8,3 +8,4 @@ logs/
 config/default.json
 config/dev.json
 _backup/
+/memory-core-r3/

@@ -145,9 +145,10 @@ async function run() {
     assert.equal(r.allowed, false)
     assert.ok(r.reason.includes('资源') || r.reason.includes('熔断'))
 
-    // purpose 属于最高优先级 (priority 1)，不被普通熔断拦截
-    const rPurp = testGate.canAct({ source: 'purpose', now: tDay, endocrine: highStress })
-    assert.equal(rPurp.allowed, true)
+    // 生活轨同样属于非最高优先级，高压时继续熔断
+    const rTrack = testGate.canAct({ source: 'track_b', now: tDay, endocrine: highStress })
+    assert.equal(rTrack.allowed, false)
+    assert.ok(rTrack.reason.includes('资源') || rTrack.reason.includes('熔断'))
   })
 
   test('投递失败时配额释放，不计入每日上限', () => {

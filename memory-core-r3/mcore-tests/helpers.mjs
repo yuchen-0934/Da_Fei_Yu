@@ -35,13 +35,12 @@ export function finish(name) {
   if (failed) { console.error(failures.join('\n')); process.exit(1) }
 }
 
-/** 建一个隔离的临时库并跑迁移（用生产 memories.json 只读源）。cfg 的 dataDir 指向临时目录——
- *  绝不能沿用默认配置指向真实 data/（否则 backup/restore 类测试会碰到真实数据目录）。 */
+// 使用仓内合成配置与隔离临时目录，测试不得依赖生产数据。
 export function tempStore({ withData = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'mcore-test-'))
-  const base = loadConfig()
+  const base = JSON.parse(readFileSync(join(ROOT, 'config', 'dev.json.example'), 'utf8'))
   const cfgPath = join(dir, 'cfg.json')
-  writeFileSync(cfgPath, JSON.stringify({ ...JSON.parse(readFileSync(base.configPath, 'utf8')), dataDir: dir }))
+  writeFileSync(cfgPath, JSON.stringify({ ...base, dataDir: dir }))
   const cfg = loadConfig(cfgPath)
   const dbPath = join(dir, 'memory-core.db') // 与 backup()/生产布局同名同路径
   if (withData) migrate({ cfg, dbPath, log: () => {} })

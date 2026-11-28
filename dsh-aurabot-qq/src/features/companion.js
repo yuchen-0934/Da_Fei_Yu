@@ -70,7 +70,7 @@ export function parseMoodJudge(out) {
  * 只影响本次回复的语气 / 表情 / 语音概率，绝不写回 mood.json，也绝不再触发 forwardMoodNudge。
  */
 export function projectEndocrineOffset(mental) {
-  if (!mental || typeof mental !== 'object') return 0
+  if (!mental || typeof mental !== 'object' || mental.coreOffline) return 0
   const stress = Number(mental.resource_stress ?? 0)
   const irritation = Number(mental.irritation ?? 0)
   const fatigue = Number(mental.fatigue ?? 0)
@@ -206,15 +206,14 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
     '看看现在几点，按时间说点应景的（早上、饭点、深夜）',
   ]
 
-  async function fire(reason = '定时', { nudge = false, reservationId = null, promptOverride = '', intentType = '' } = {}) {
+  async function fire(reason = '定时', { nudge = false, reservationId = null, promptOverride = '' } = {}) {
     if (busy) return { ok: false, reason: '主动搭话仍在进行中' }
     const cfg = getConfig()
     const owner = cfg.ownerName || '主人'
     const idle = Math.round((Date.now() - lastPrivateAt()) / 60000)
-    const gateSource = intentType === 'purpose_nudge' ? 'purpose' : 'speakup'
 
     if (hub.canaryProactiveBlocked?.('owner-private') || typeof hub.deliverProactive !== 'function') {
-      if (reservationId) behaviorGate?.commitAct({ reservationId, source: gateSource, success: false, error: '主动表达未开放' })
+      if (reservationId) behaviorGate?.commitAct({ reservationId, source: 'speakup', success: false, error: '主动表达未开放' })
       log.info?.('[CanaryOutboundGate] BLOCKED 主动搭话: CANARY_PROACTIVE_OUTBOUND_FORBIDDEN')
       return { ok: false, reason: 'CANARY_PROACTIVE_OUTBOUND_FORBIDDEN' }
     }
@@ -230,7 +229,7 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
       if (mentalSnapshot && !nudge && reason !== '手动') {
         const rec = mentalSnapshot.recommendation
         if (rec && rec.action === 'NO_ACTION') {
-          if (gateResId) behaviorGate?.commitAct({ reservationId: gateResId, source: gateSource, success: false, error: rec.reason })
+          if (gateResId) behaviorGate?.commitAct({ reservationId: gateResId, source: 'speakup', success: false, error: rec.reason })
           log.info?.(`[SpeakUp] 心智推荐静默: ${rec.reason}`)
           return { ok: false, reason: rec.reason }
         }
@@ -255,8 +254,8 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
 
       if (behaviorGate && !gateResId) {
         const check = behaviorGate.canAct({
-          source: gateSource,
-          type: gateSource,
+          source: 'speakup',
+          type: 'speakup',
           force: false,
           endocrine: mentalSnapshot?.mental,
           chatId: `private:${cfg.ownerQQ}`,
@@ -271,17 +270,17 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
       const raw = await hub.runSystemTurn('speakup', '主动搭话', prompt, { noTools: true })
       const text = String(raw || '').replace(/\|\|\|/g, ' ').trim()
       if (!text || /^[【\[]?沉默[】\]]?$/.test(text)) {
-        if (gateResId) behaviorGate?.commitAct({ reservationId: gateResId, source: gateSource, success: false, error: '模型选择沉默' })
+        if (gateResId) behaviorGate?.commitAct({ reservationId: gateResId, source: 'speakup', success: false, error: '模型选择沉默' })
         return { ok: false, reason: '模型选择沉默' }
       }
       return await hub.deliverProactive(`private:${cfg.ownerQQ}`, text, {
-        source: gateSource,
+        source: 'speakup',
         reservationId: gateResId,
         endocrine: mentalSnapshot?.mental,
       })
     } catch (error) {
       log.error?.(`主动搭话投递失败：${error.message}`)
-      if (gateResId) behaviorGate?.commitAct({ reservationId: gateResId, source: gateSource, success: false, error: error.message })
+      if (gateResId) behaviorGate?.commitAct({ reservationId: gateResId, source: 'speakup', success: false, error: error.message })
       return { ok: false, reason: error.message }
     } finally {
       busy = false
@@ -297,7 +296,6 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
     await fire('追问', {
       nudge: true,
       promptOverride: intent.content,
-      intentType: intent.type,
     }).catch(() => {})
     return true
   }
@@ -311,9 +309,14 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
     const speakCfg = cfg.speakUp || {}
     const awake = h >= (speakCfg.awakeFrom ?? 8) && h < (speakCfg.awakeTo ?? 23)
 
-    // P4 收敛：追问不再由 speakup / purpose 各自实现，也不各自发送。
-    // 意图池的消费独立于 speakup 开关，这样只开 purpose 时追问也不会断。
+    // 追问由单一意图池统一产生、消费和投递；消费独立于定时主动搭话开关。
     if (awake && await consumeIntent()) return
+
+    // 本地追问生成器只入池，由主心跳统一消费；重复调用不会重复入池。
+    if (awake && nudgeIntent) {
+      try { nudgeIntent.maybeEnqueue() } catch (error) {}
+      if (await consumeIntent()) return
+    }
 
     const c = cfg.speakUp
     if (!c || !c.enabled) return
@@ -322,12 +325,6 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
     if (s.day !== today) Object.assign(s, { day: today, count: 0, reserved: 0 })
     if (!s.nextAt) schedule(s, c)
     const idleOk = Date.now() - lastPrivateAt() > c.idleMinutes * 60_000
-
-    // 本地追问生成器：与 purpose 共用同一实现 / 同一幂等文件，重复调用只会入池一次
-    if (awake && nudgeIntent) {
-      try { nudgeIntent.maybeEnqueue() } catch (error) {}
-      if (await consumeIntent()) return
-    }
 
     // 原子预留与安全配额投递 (WP0)
     const activeReserved = s.reserved || 0

@@ -156,30 +156,6 @@ export const DEFAULTS = {
       newAccountDays: 3, // 首次登录起这么多天内，上限都减半
     },
   },
-  // 刷小黑盒：用主人的账号逛游戏社区（读多写少）。点赞 / 评论 / 发帖各项权限在 profilePerms.heybox*。
-  heybox: {
-    enabled: false, // 总开关：默认关，先在面板里填 Cookie 再打开
-    cookie: '', // 整串 Cookie（pkey 必须有；要写操作还得有 x_xhh_tokenid）
-    autoBrowse: true, // 定时自己去逛（只读）
-    intervalHours: 4, // 多久逛一圈
-    maxRunsPerDay: 6, // 每天最多逛几轮
-    perRun: 3, // 一圈看几条
-    likeDaily: 10, // 每天最多点赞
-    commentDaily: 3, // 每天最多评论
-    maxPostsPerDay: 3, // 每天最多发帖（硬上限，多了容易被限）
-    defaultTopic: 7214, // 发帖默认分区：7214 盒友杂谈 / 18745 数码硬件 / 806933 AI
-    postStyle: 'mix', // 发帖风格：diary 大肥鱼日记 / news 热搜文 / mix 肥鱼热搜
-  },
-  qzoneSocial: {
-    enabled: true,
-    replyOwn: true, // 回复自己说说下别人的新评论
-    commentFriends: true, // 逛好友动态，偶尔评论
-    friendChance: 0.3, // 看到一条好友说说时互动（点赞 + 可能评论）的概率
-    ownerChance: 0.7, // 主人的说说互动概率
-    like: true, // 互动时顺手点赞
-    maxPerDay: 8, // 每天最多评论几条（点赞不算）
-    intervalMin: 30, // 多久逛一次空间
-  },
   behaviorGate: {
     ownerProactiveEnabled: false, // 显式开放主人私聊主动表达；缺省一律拒绝
     diaryPublishEnabled: false, // 显式开放日记发布；缺省一律拒绝
@@ -249,6 +225,16 @@ const hhmm = (v, d) => (/^\d{1,2}:\d{2}$/.test(String(v)) ? String(v) : d)
 
 export function normalize(raw) {
   const c = deepMerge(DEFAULTS, raw)
+  delete c.heybox
+  delete c.qzoneSocial
+  if (isObj(c.ext)) {
+    delete c.ext.purpose
+    delete c.ext.pet
+    delete c.ext['tieba-reader']
+  }
+  if (isObj(c.modules)) {
+    for (const id of ['heybox', 'pet', 'group-admin', 'purpose', 'qzone-social', 'tieba-reader']) delete c.modules[id]
+  }
   c.enabled = bool(c.enabled, false)
   c.dryRun = bool(c.dryRun, true)
   c.botQQ = qq(c.botQQ)
@@ -311,15 +297,6 @@ export function normalize(raw) {
   c.speakUp.maxPerDay = num(c.speakUp.maxPerDay, 3, 0, 4)
   c.behaviorGate.ownerProactiveEnabled = bool(c.behaviorGate.ownerProactiveEnabled, false)
   c.behaviorGate.diaryPublishEnabled = bool(c.behaviorGate.diaryPublishEnabled, false)
-  const q = c.qzoneSocial
-  q.enabled = bool(q.enabled, true)
-  q.replyOwn = bool(q.replyOwn, true)
-  q.commentFriends = bool(q.commentFriends, true)
-  q.like = bool(q.like, true)
-  q.friendChance = num(q.friendChance, 0.3, 0, 1)
-  q.ownerChance = num(q.ownerChance, 0.7, 0, 1)
-  q.maxPerDay = num(q.maxPerDay, 8, 0, 50)
-  q.intervalMin = num(q.intervalMin, 30, 5, 1440)
   c.mood.halfLifeHours = num(c.mood.halfLifeHours, 3, 0.25, 72)
   c.mood.judge = bool(c.mood.judge, false)
   for (const k of ['tts', 'image', 'song', 'asr']) c.local[k] = bool(c.local[k], false)
@@ -453,7 +430,7 @@ export function normalize(raw) {
 }
 
 // 面板里不回传原文的字段：路径（几层都行）
-const SECRETS = [['snowluma', 'webuiPassword'], ['snowluma', 'httpToken'], ['snowluma', 'wsToken'], ['imageGen', 'apiKey'], ['song', 'neteaseCookie'], ['bili', 'cookie'], ['bili', 'sessdata'], ['bili', 'biliJct'], ['heybox', 'cookie'], ['bridge', 'token']]
+const SECRETS = [['snowluma', 'webuiPassword'], ['snowluma', 'httpToken'], ['snowluma', 'wsToken'], ['imageGen', 'apiKey'], ['song', 'neteaseCookie'], ['bili', 'cookie'], ['bili', 'sessdata'], ['bili', 'biliJct'], ['bridge', 'token']]
 // 扩展模块设置里的密码类字段（模块加载时登记）：['ext', 模块id, 字段]
 const extraSecrets = new Map()
 export function registerSecretField(path) { extraSecrets.set(path.join('\u0000'), path) }
@@ -505,7 +482,7 @@ export function splitBiliCookie({ sessdata = '', biliJct = '', cookie = '' } = {
 const FILE = () => dataDir('config.json')
 
 /** 在某次更新里新增、会替她公开发东西的功能。以后再加这类功能，把配置键名加到这里。 */
-export const OPT_IN_ON_UPDATE = ['qzoneSocial', 'bili', 'douyin']
+export const OPT_IN_ON_UPDATE = ['bili', 'douyin']
 
 export function loadConfig() {
   const raw = readJson(FILE(), {})

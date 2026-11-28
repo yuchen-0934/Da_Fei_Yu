@@ -39,6 +39,7 @@ export function createOfflineContinuity({
   now = () => Date.now(),
   onAlert = null,
   onForgetAck = null,
+  onForgetCancelled = null,
   resolveIdentityScope = createIdentityResolver(),
 } = {}) {
   if (!client || typeof client.fetchWithTimeout !== 'function') {
@@ -57,6 +58,8 @@ export function createOfflineContinuity({
   const flights = new Map()
   if (client.requiresFreshMemory && existsSync(cacheFile)) invalidateNotes()
   const stats = { noteHits: 0, noteMisses: 0, degraded: 0, refreshes: 0, refreshFailures: 0, enqueued: 0, acked: 0, duplicates: 0, flushFailures: 0 }
+  // 本客户端已核实取消的 eventId 不得再次登记或补投；跨进程仍由 Core 的 cancelled 状态兜底。
+  const cancelledForgetEvents = new Set()
 
   function loadCache() {
     try {
@@ -183,6 +186,9 @@ export function createOfflineContinuity({
     }
     const canonicalChat = boundary.requester
     const eventId = id || stableEventId({ type: type || kind, chat: canonicalChat, scope: boundary.scope, ts, text: payload?.text || payload?.reason })
+    if (kind === 'forget' && cancelledForgetEvents.has(eventId)) {
+      return { ok: false, queued: false, error: 'FORGET_CANCELLED', id: eventId, cancelled: true }
+    }
     const r = outbox.enqueue({
       id: eventId,
       type: type || (kind === 'evidence' ? 'chat_message' : kind === 'mood' ? 'mood' : 'episode'),
@@ -199,6 +205,31 @@ export function createOfflineContinuity({
   let flushing = null
   let scheduled = false
   let flushAgain = false
+  const forgetLocks = new Map()
+  const cancellingForgetEvents = new Set()
+
+  /** 同一 eventId 的 flush 提交/回执/ack 与取消收尾必须串行，避免 claim 与 ack 竞态。 */
+  function withForgetLock(eventId, fn) {
+    const key = String(eventId || '')
+    const previous = forgetLocks.get(key) || Promise.resolve()
+    const run = previous.catch(() => {}).then(fn)
+    const tail = run.then(() => undefined, () => undefined)
+    forgetLocks.set(key, tail)
+    void tail.then(() => {
+      if (forgetLocks.get(key) === tail) forgetLocks.delete(key)
+    })
+    return run
+  }
+
+  function forgetStatusMatches(response, rec) {
+    const data = response?.data
+    const pending = data?.pending
+    return response?.ok === true && data?.ok === true && data.found === true
+      && data.eventId === rec.id
+      && pending?.eventId === rec.id
+      && String(pending.targetId) === String(rec.payload?.id)
+      && String(pending.targetType || rec.payload?.targetType || 'memory') === String(rec.payload?.targetType || 'memory')
+  }
 
   /** 合并触发：同一时刻只允许一个 flush 在跑 */
   function scheduleFlush() {
@@ -225,24 +256,83 @@ export function createOfflineContinuity({
   }
 
   async function doFlush({ max = Infinity } = {}) {
-    let attempted = 0, acked = 0, duplicates = 0, failed = 0, lastError = null
+    let attempted = 0, acked = 0, duplicates = 0, failed = 0, cancelled = 0, lastError = null
     const receipts = []
+
+    const settleCancelled = async (rec, claimOptions) => {
+      const ack = outbox.ack(rec.id, claimOptions)
+      if (!ack.ok) throw new Error(`OUTBOX_ACK_FAILED:${ack.error || 'UNKNOWN'}`)
+      cancelledForgetEvents.add(rec.id)
+      invalidateNotes()
+      let barrierPersisted = true
+      try {
+        barrierPersisted = onForgetCancelled?.({ eventId: rec.id, targetId: rec.payload?.id || '', targetType: rec.payload?.targetType || 'memory' }) !== false
+      } catch (error) {
+        barrierPersisted = false
+        log(`[forget-cancel] 屏障收尾失败：${error?.message || error}`)
+      }
+      acked++
+      if (barrierPersisted) cancelled++
+      else {
+        failed++
+        lastError = 'FORGET_BARRIER_DELETE_PERSIST_FAILED'
+      }
+    }
+
     while (attempted < max) {
       const claim = outbox.claimNext({ leaseMs: Math.max(30000, timeoutMs * 4) })
       if (!claim.event) break
       const rec = claim.event
-      attempted++
       const claimOptions = { claimId: claim.claimId, token: claim.token }
-      try {
+      const kind = rec.payload?.__kind === 'forget' ? 'forget'
+        : rec.payload?.__kind === 'propose' ? 'propose'
+          : rec.payload?.__kind === 'mood' ? 'mood'
+            : 'evidence'
+
+      // cancelForget 与投递共用同一 eventId 锁。取消先持锁时，flush 不得一边等待
+      // 锁一边占着 claim，否则取消将因拿不到该 claim token 而无法收敛 Outbox。
+      if (kind === 'forget' && cancellingForgetEvents.has(rec.id)) {
+        const released = outbox.releaseClaim(rec.id, claimOptions)
+        if (!released.ok) {
+          failed++
+          lastError = released.error || 'OUTBOX_RELEASE_FAILED'
+        }
+        break
+      }
+      attempted++
+
+      const execute = async () => {
         const boundary = resolveIdentityScope(rec.chat)
-        if (!boundary?.valid || (rec.payload?.__kind === 'forget' && boundary.mode !== 'owner-private')) {
+        if (!boundary?.valid || (kind === 'forget' && boundary.mode !== 'owner-private')) {
           outbox.markRetry(rec.id, 'INVALID_IDENTITY', { ...claimOptions, rejected: true })
           failed++
           lastError = 'INVALID_IDENTITY'
-          continue
+          return
         }
-        const k = rec.payload?.__kind
-        const kind = ['propose', 'mood', 'forget'].includes(k) ? k : 'evidence'
+
+        if (kind === 'forget') {
+          if (cancelledForgetEvents.has(rec.id)) {
+            await settleCancelled(rec, claimOptions)
+            return
+          }
+          // claim 后、任何 forgetIntent/forget 提交前核对 Core 真实状态。
+          // 已取消事件只做带 claim token 的 ack，绝不重新登记或补投。
+          if (typeof client.forgetStatus === 'function') {
+            const status = await Promise.resolve()
+              .then(() => client.forgetStatus({ eventId: rec.id }))
+              .catch(() => null)
+            if (status?.ok === true && status.data?.ok === true && status.data.found === true) {
+              if (!forgetStatusMatches(status, rec)) {
+                throw new Error('FORGET_STATUS_TARGET_MISMATCH')
+              }
+              if (status.data.pending.state === 'cancelled') {
+                await settleCancelled(rec, claimOptions)
+                return
+              }
+            }
+          }
+        }
+
         const body = kind === 'propose' ? buildProposeBody(rec)
           : kind === 'mood' ? buildMoodBody(rec)
             : { event: rec.type, evidenceRef: rec.id, ts: rec.ts, chat: rec.chat || undefined, payload: stripKind(rec.payload) }
@@ -265,11 +355,19 @@ export function createOfflineContinuity({
             : null
         }
         const receipt = verified?.receipt || res?.data?.receipt
+        const validForgetReceipt = receipt?.receiptVersion === 2
+          && receipt.issuer === 'memory-core'
+          && receipt.operation === 'forget'
+          && receipt.status === 'forgotten'
+          && receipt.eventId === rec.id
+          && String(receipt.targetId) === String(rec.payload?.id)
+          && String(receipt.targetType || rec.payload?.targetType || 'memory') === String(rec.payload?.targetType || 'memory')
+          && typeof receipt.tombstoneId === 'string' && receipt.tombstoneId.trim() !== ''
         const confirmed = kind !== 'forget' && (
-          !['propose'].includes(kind) || (receipt?.eventId === rec.id && receipt.operation === kind && receipt.status === res.data.status)
+          kind !== 'propose' || (receipt?.eventId === rec.id && receipt.operation === kind && receipt.status === res.data.status)
         )
         const ok = kind === 'forget'
-          ? verified?.ok === true && intentOk
+          ? verified?.ok === true && intentOk && validForgetReceipt
           : res?.ok === true && res.data?.ok === true && confirmed
         const dup = Boolean(res?.data?.duplicate || res?.data?.deduped)
         if (ok) {
@@ -293,7 +391,7 @@ export function createOfflineContinuity({
               const retry = outbox.markRetry(rec.id, 'FORGET_BARRIER_PERSIST_FAILED', claimOptions)
               failed++
               lastError = retry.error || 'FORGET_BARRIER_PERSIST_FAILED'
-              break
+              return
             }
             invalidateNotes()
           }
@@ -301,7 +399,7 @@ export function createOfflineContinuity({
           if (!ack.ok) {
             failed++
             lastError = ack.error
-            break
+            return
           }
           if (ackReceipt) receipts.push(ackReceipt)
           acked++
@@ -309,7 +407,6 @@ export function createOfflineContinuity({
         } else {
           const isClientError = typeof res?.status === 'number' && [400, 401, 403, 404, 409, 422].includes(res.status)
           const deterministicReject = res?.data?.ok === false && isClientError
-          const prevAttempts = outbox.getRetry(rec.id)?.attempts || 0
           const retry = outbox.markRetry(rec.id, String(res?.error || res?.data?.error || verified?.error || res?.status || 'FORGET_NOT_VERIFIED').slice(0, 120), {
             ...claimOptions,
             rejected: deterministicReject,
@@ -317,7 +414,7 @@ export function createOfflineContinuity({
           if (!retry.ok) {
             failed++
             lastError = retry.error
-            break
+            return
           }
           failed++
           lastError = res?.error || res?.data?.error || verified?.error || res?.status || 'FORGET_NOT_VERIFIED'
@@ -333,22 +430,31 @@ export function createOfflineContinuity({
               } catch {}
             }
             stats.forgetFailures = (stats.forgetFailures || 0) + 1
-            continue
+            return
           }
-          if (!retry.rejected && !retry.quarantined) break
+          if (!retry.rejected && !retry.quarantined) return
         }
+      }
+
+      const failedBeforeAttempt = failed
+      try {
+        if (kind === 'forget') await withForgetLock(rec.id, execute)
+        else await execute()
       } catch (error) {
-        outbox.releaseClaim(rec.id, claimOptions)
+        try { outbox.releaseClaim(rec.id, claimOptions) } catch {}
         failed++
         lastError = error?.message || 'FLUSH_FAILED'
         break
       }
+      // markRetry 会释放 claim，但事件仍可投递；本轮不得立刻重新 claim 同一事件
+      // 形成隐式重试循环。失败现场保留到下一次显式 flush/重连。
+      if (failed > failedBeforeAttempt) break
     }
     if (acked) outbox.compact()
     stats.acked += acked
     stats.duplicates += duplicates
     if (failed) stats.flushFailures++
-    return { attempted, acked, duplicates, failed, lastError, pending: outbox.stats().pending, receipts }
+    return { attempted, acked, duplicates, failed, cancelled, lastError, pending: outbox.stats().pending, receipts }
   }
 
   function buildProposeBody(rec) {
@@ -407,14 +513,32 @@ export function createOfflineContinuity({
   }
 
   /** 只有收到匹配的墓碑确认（ack）或主人显式取消，才允许从 Outbox 清除 */
-  function ackForget(eventId) {
+  function ackForget(eventId, options = {}) {
     const rec = forgetEntries().find((e) => e.id === eventId)
     if (!rec) return false
-    const acked = outbox.ack(eventId).ok
+    const { cancelled = false, ...claimOptions } = options
+    const acked = outbox.ack(eventId, claimOptions).ok
     if (acked) {
+      if (cancelled) cancelledForgetEvents.add(eventId)
       try { invalidateNotes() } catch {}
     }
     return acked
+  }
+
+  function isForgetCancelled(eventId) {
+    return cancelledForgetEvents.has(String(eventId || ''))
+  }
+
+  function beginForgetCancellation(eventId) {
+    cancellingForgetEvents.add(String(eventId || ''))
+  }
+
+  function endForgetCancellation(eventId) {
+    cancellingForgetEvents.delete(String(eventId || ''))
+  }
+
+  function markForgetCancelled(eventId) {
+    cancelledForgetEvents.add(String(eventId || ''))
   }
 
   function snapshot() {
@@ -440,6 +564,8 @@ export function createOfflineContinuity({
 
   return {
     getContinuityNote, refreshIfNeeded, recordEvent, flush, snapshot, invalidateNotes,
+    withForgetLock, isForgetCancelled, markForgetCancelled,
+    beginForgetCancellation, endForgetCancellation,
     retryQuarantined: (id, opts) => outbox.retryQuarantined(id, opts),
     forgetEntries, unfinishedForgetEntries, hasUnfinishedForget, pendingForgetIds, ackForget,
     _outbox: outbox,

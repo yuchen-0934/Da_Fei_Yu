@@ -45,7 +45,7 @@ const TEST_SUITES = [
   {
     name: 'tests/test-runtime-safety.mjs',
     path: resolve(rootDir, 'tests/test-runtime-safety.mjs'),
-    desc: '生产运行安全配置检查：127.0.0.1 监听、external 禁用、dataDir 校验与冷备份隔离 (11 tests)',
+    desc: '生产运行安全配置检查：127.0.0.1 监听、external 禁用、dataDir 校验、冷备份隔离与 G1 生产预检 (23 tests)',
     type: 'node-test',
   },
   {

@@ -1,0 +1,336 @@
+{
+  "schema": "aurabot.production-acceptance.v1",
+  "task": "AURABOT-PRE-V2-AUTHORITY-001",
+  "capturedAt": "2026-11-28T12:08:33.301Z",
+  "verdict": "PASS_WITH_BACKLOG",
+  "statuses": {
+    "preV2AuthorityEstablished": "PRE_V2_AUTHORITY_ESTABLISHED",
+    "git": "GIT_TAGGED",
+    "bundleRestore": "BUNDLE_RESTORE_VERIFIED",
+    "retirement": "SIX_COMPONENTS_RETIRED",
+    "deployment": "PRODUCTION_DEPLOYED",
+    "profiles": "DUAL_PROFILE_VERIFIED",
+    "core": "CORE_HEALTHY",
+    "qq": "QQ_SINGLE_CONNECTION_VERIFIED",
+    "data": "DATA_CONTINUITY_VERIFIED",
+    "restart": "RESTART_PERSISTENCE_VERIFIED",
+    "final": "PASS_WITH_BACKLOG"
+  },
+  "authority": {
+    "plugin": {
+      "repository": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/dsh-aurabot-qq",
+      "branch": "dev",
+      "commit": "5f318e1ac06abb2eb0e1b9075beb5966948f314c",
+      "tree": "c8731d675463aa727d10c4ede1a65c8ccf10ddf0",
+      "tag": "aurabot-plugin-pre-v2-authority-2026-11-28-r1",
+      "protectedIntermediateTag": "aurabot-plugin-pre-v2-authority-2026-11-28",
+      "version": "1.1.28-pre-v2-authority.1",
+      "buildId": "aurabot-pre-v2-authority-001",
+      "bundle": "D:/DaFeiYu/Backups/AURABOT-PRE-V2-AUTHORITY-001-20261128/bundles/dsh-aurabot-qq-pre-v2-authority-20261128-r1.bundle",
+      "bundleSha256": "7cebe337d1b7f993dda2020899eb982ec94edece7a3e05d492d4bf8427370d3e",
+      "tests": {
+        "synthetic": "209 PASS, 0 FAIL, 0 SKIP",
+        "externalPreflight": "21 PASS, 0 FAIL, 0 SKIP",
+        "dshIntegration": "12 PASS, 0 FAIL, 0 SKIP",
+        "bundleRestore": "PASS",
+        "gitFsck": "PASS"
+      }
+    },
+    "core": {
+      "repository": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/memory-core-r3",
+      "branch": "dev",
+      "commit": "896bc457627a51b3d8e3e7d2fe5e08b9f962bd42",
+      "tree": "f021b303f165e8c49a2bb2f4a432d399715a1234",
+      "tag": "aurabot-core-pre-v2-authority-2026-11-28",
+      "version": "0.1.0",
+      "buildId": "aurabot-pre-v2-authority-001",
+      "bundle": "D:/DaFeiYu/Backups/AURABOT-PRE-V2-AUTHORITY-001-20261128/bundles/memory-core-r3-pre-v2-authority-20261128.bundle",
+      "bundleSha256": "0a063bb9872155bd37bd568a5b56bece8ecb99ed4f93e1f64b75b216f9a539fd",
+      "tests": {
+        "suite": "289 PASS, 0 FAIL, 0 SKIP",
+        "bundleRestore": "PASS",
+        "gitFsck": "PASS"
+      }
+    }
+  },
+  "productionReconciliation": {
+    "pluginPreviousRelease": "dsh-aurabot-qq-1.1.28-capability-restore.2",
+    "pluginPreviousCommit": "f7349b53659767c1573483bac2870fc023a1ae62",
+    "pluginTrackedFilesCompared": 196,
+    "pluginByteIdentical": 75,
+    "pluginLineEndingNormalized": 121,
+    "pluginMissing": 0,
+    "pluginDifferent": 0,
+    "pluginExtras": 0,
+    "previousCommitIsAncestor": true,
+    "corePreviousRuntimeDifferences": [
+      "src/main.js",
+      "src/db-preflight.js"
+    ],
+    "coreImprovementsDeployed": [
+      "full integrity_check",
+      "foreign_key_check",
+      "hashed identity mismatch reporting",
+      "hashed identity startup logging"
+    ],
+    "productionConfigPreserved": true,
+    "coreConfigSemanticDiffFields": 0,
+    "coreConfigByteFormattingChangedByFailedRollback": true
+  },
+  "releases": {
+    "plugin": {
+      "path": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128",
+      "fileCount": 164,
+      "releaseSha256": "6857340a5f55b18f49117dd29880231a60ca2a68045e9b254dd74fd113013816",
+      "deploymentStatus": "DEPLOYED"
+    },
+    "core": {
+      "path": "D:/DaFeiYu/Runtime/releases/memory-core-r3-pre-v2-authority-20261128",
+      "fileCount": 95,
+      "releaseSha256": "426ebb612d96ae7f8c1a44edca9e6a727ca3e0cb8ad0e4345f86c77fb5aef572",
+      "deploymentStatus": "DEPLOYED"
+    }
+  },
+  "profiles": {
+    "web": {
+      "profile": "D:/DaFeiYu/Runtime/DSH-Prod/dsh-home/profiles/web",
+      "runtimeMode": "single-full-aurabot-runtime",
+      "host": "http://127.0.0.1:43121",
+      "pid": 6328,
+      "junctionType": "Junction",
+      "target": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128",
+      "previousTarget": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-1.1.28-capability-restore.2"
+    },
+    "desktop": {
+      "profile": "D:/DSH/DSH-Home/profiles/desktop",
+      "runtimeMode": "ui-only",
+      "host": "http://127.0.0.1:43120",
+      "upstream": "http://127.0.0.1:43121",
+      "junctionType": "Junction",
+      "target": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128",
+      "previousTarget": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-1.1.28-ui-recovery.1-rc1",
+      "sixPageUiVerified": true,
+      "retiredTermsFound": 0
+    }
+  },
+  "runtime": {
+    "core": {
+      "pid": 26728,
+      "listen": "http://127.0.0.1:7921",
+      "status": "ok",
+      "p0Integrity": true,
+      "identitySha256": "e199a56419a345c1897ad98183ef704e4a00ecbbfc631129182b4711328a8104",
+      "continuityStatus": "active",
+      "counts": {
+        "memories": 19,
+        "episodes": 70,
+        "proposalsPending": 8,
+        "persons": 2,
+        "evidence": 45,
+        "audit": 1328
+      },
+      "foreignKeyViolations": 0,
+      "pluginTokenHashMatchesCore": true,
+      "memoryRevisionRequest": "200 ok",
+      "contextRequest": "200 ok; identityBlock present",
+      "endocrineRequest": "200 ok"
+    },
+    "snowluma": {
+      "pid": 1604,
+      "listen": [
+        "127.0.0.1:3000",
+        "127.0.0.1:3001",
+        "127.0.0.1:5099"
+      ],
+      "running": true,
+      "version": "2.1.1"
+    },
+    "onebot": {
+      "state": "connected",
+      "wsEstablishedConnections": 1,
+      "clientPid": 6328,
+      "desktopConnections": 0,
+      "loginPresent": true
+    },
+    "plugin": {
+      "version": "1.1.28-pre-v2-authority.1",
+      "buildId": "aurabot-pre-v2-authority-001",
+      "moduleCount": 13,
+      "moduleIds": [
+        "stickers",
+        "voice",
+        "mood",
+        "memory",
+        "qq-tools",
+        "imagegen",
+        "diary",
+        "speakup",
+        "bili",
+        "song",
+        "profile",
+        "contacts",
+        "douyin"
+      ],
+      "retiredModulesAbsent": true,
+      "retiredRoutes": "200 application/json with ok=false and moduleOff=true",
+      "unauthenticatedStateStatus": 401,
+      "diaryPresent": true,
+      "speakUpCount": 2,
+      "behaviorGateTotal": 2,
+      "coreMentalProjectionPresent": true,
+      "moodBase": 60,
+      "moodEffective": 60,
+      "fingerprintVerified": true
+    }
+  },
+  "retiredComponents": [
+    "heybox",
+    "pet",
+    "group-admin",
+    "purpose",
+    "qzone-social",
+    "tieba-reader"
+  ],
+  "preservedCapabilities": [
+    "diary-and-qzone-publishing",
+    "speakup-companion-nudge",
+    "behavior-gate-and-context",
+    "identity-assembly",
+    "memory-core-adapter",
+    "qq-access-control",
+    "generic-user-modules",
+    "spool-compaction-and-recovery",
+    "web-full-runtime-and-desktop-ui-only"
+  ],
+  "dataContinuity": {
+    "databaseSnapshot": "D:/DaFeiYu/Backups/AURABOT-PRE-V2-AUTHORITY-001-20261128/database/memory-core.pre-deploy.db",
+    "databaseSnapshotSha256": "2b5c6fce9c74fd4b0e6bea321134636e87fdd0412b07fa3d87bfbf602d4fdc27",
+    "databaseSnapshotIntegrity": "ok",
+    "databaseSnapshotForeignKeyViolations": 0,
+    "activeMemoriesBefore": 19,
+    "activeMemoriesAfter": 19,
+    "episodesBefore": 70,
+    "episodesAfter": 70,
+    "personaSha256": "63cc3aee83da1e3a88020d61fa2d20f88ddac359b78f182d86c7d233dfe11e9e",
+    "moodSha256": "a47471c1662fc2d21a02bb49615f5ec6a90ff5eee927f539c6a22095d4558bb1",
+    "spoolBeforeLines": 174,
+    "spoolAfterLines": 110,
+    "spoolAfterUniqueKeys": 110,
+    "spoolAfterStatuses": {
+      "completed": 99,
+      "delivery_unknown": 10,
+      "failed": 1
+    },
+    "spoolCriticalKeysPreserved": true,
+    "spoolSha256": "bafdf323e30925420cadce6afffb1e38ac3628bac477a6dcbcc360fdb0c4aa5f",
+    "pendingSyncUnchanged": true,
+    "sessionsUnchanged": true,
+    "diaryHistoryLengthBefore": 4,
+    "diaryHistoryLengthAfter": 4,
+    "restartPersistence": "PASS"
+  },
+  "credentialDecision": {
+    "rotationPerformed": false,
+    "dpapiMigrationPerformed": false,
+    "userDecision": "NOT_AUTHORIZED",
+    "secretValuesOutput": false,
+    "pluginCoreTokenHashMatchesCore": true,
+    "coreConfigSemanticDiffFields": 0,
+    "snowlumaAttachBot": "CONFIGURED_PASSWORD_DRIFT_AFTER_RESTART",
+    "oneBotDirectWsImpact": "NONE",
+    "followUpRequired": true
+  },
+  "acceptanceBoundaries": {
+    "proactiveQqMessageSent": false,
+    "bilibiliWritePerformed": false,
+    "douyinOperationPerformed": false,
+    "qzonePublishPerformed": false,
+    "productionDatabaseOverwritten": false,
+    "oldReleasesDeleted": false,
+    "historicalTagsMoved": false,
+    "mainBranchesMoved": false,
+    "v2Started": false
+  },
+  "backlog": [
+    {
+      "id": "P2-01",
+      "level": "P2",
+      "status": "OPEN",
+      "summary": "Pure unit-test runner still includes the real external-runtime preflight suite."
+    },
+    {
+      "id": "P2-02",
+      "level": "P2",
+      "status": "OPEN",
+      "summary": "Three shared Bridge receipt/rollback assertions were removed with the Purpose test and have not been restored elsewhere."
+    },
+    {
+      "id": "P2-03",
+      "level": "P2",
+      "status": "FIXED",
+      "summary": "Retired module IDs are rejected before module creation."
+    },
+    {
+      "id": "P2-04",
+      "level": "P2",
+      "status": "FIXED",
+      "summary": "Nudge generation no longer depends on scheduled proactive messaging being enabled."
+    },
+    {
+      "id": "P3-01",
+      "level": "P3",
+      "status": "OPEN",
+      "summary": "Retired ID constants remain duplicated in config and module discovery."
+    },
+    {
+      "id": "SECURITY-FOLLOWUP-01",
+      "level": "SECURITY",
+      "status": "DEFERRED_BY_USER",
+      "summary": "Rotate the locally exposed SnowLuma password and Core tokens in a separately authorized maintenance window; migrate Plugin to DPAPI credentialDir."
+    },
+    {
+      "id": "OPS-02",
+      "level": "P2",
+      "status": "OPEN",
+      "summary": "SnowLuma attachBot reports configured-password drift after restart; direct OneBot WS remains connected with one client."
+    },
+    {
+      "id": "OPS-03",
+      "level": "P3",
+      "status": "OPEN",
+      "summary": "Existing passive Bilibili refresh logs a response-shape filter error; no Bilibili write was performed."
+    },
+    {
+      "id": "OPS-04",
+      "level": "P3",
+      "status": "OPEN",
+      "summary": "QZone gateway reads were temporarily unavailable; Diary history and configuration remained intact and no publish was performed."
+    },
+    {
+      "id": "OPS-05",
+      "level": "P3",
+      "status": "OPEN",
+      "summary": "Agency read endpoints return 403 for the qq-plugin caller because agency:read is not granted; no agency write was performed."
+    }
+  ],
+  "rollback": {
+    "root": "D:/DaFeiYu/Backups/AURABOT-PRE-V2-AUTHORITY-001-20261128",
+    "registration": "D:/DaFeiYu/Backups/AURABOT-PRE-V2-AUTHORITY-001-20261128/ROLLBACK-ASSETS.json",
+    "databaseSnapshotMustNotOverwriteNewData": true,
+    "oldReleasesRetained": true,
+    "previousJunctionsRetained": true
+  },
+  "uiEvidence": {
+    "directory": "D:/DaFeiYu/Backups/AURABOT-PRE-V2-AUTHORITY-001-20261128/ui-evidence",
+    "webSnapshots": [
+      "web-overview-snapshot.txt",
+      "web-platform-snapshot.txt",
+      "web-extensions-snapshot.txt"
+    ],
+    "desktopScreenshots": [
+      "desktop-概览.png",
+      "desktop-扩展.png"
+    ]
+  },
+  "report": "D:/DaFeiYu/Reports/AURABOT-PRE-V2-AUTHORITY-001-REPORT.md"
+}

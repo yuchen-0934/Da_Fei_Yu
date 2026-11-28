@@ -270,7 +270,7 @@ await runScenario(18, '并发多个主动请求受原子预留保护不能突破
   assert.strictEqual(r1.allowed, true)
 
   // 此时 r1 占用了配额预留且持有进程锁
-  const r2 = gate.canAct({ source: 'purpose', text: '并发测试2' })
+  const r2 = gate.canAct({ source: 'track_b', text: '并发测试2' })
   assert.strictEqual(r2.allowed, false)
   assert.ok(r2.reason.includes('其他主动行为正在生成/投递中') || r2.reason.includes('已达上限'))
 })
@@ -309,7 +309,7 @@ await runScenario(20, '超时重试与查重防刷机制防止产生重复消息
 await runScenario(21, '普通回复 (owner_reply) 不受主动行为冷却与日频误拦截', async () => {
   let delivered = []
   const mockHub = {
-    deliver: async (target, text) => { delivered.push({ target, text }) },
+    deliver: async (target, text) => { delivered.push({ target, text }); return { ok: true } },
     runSystemTurn: async () => '你好主人',
   }
   const mockGate = {
@@ -379,7 +379,7 @@ await runScenario(24, '插件重启后持久化配额与状态无损保持', () 
     day: new Date().toDateString(),
     totalCount: 3,
     globalLastAt: Date.now() - 5000,
-    sourceCounts: { speakup: 2, purpose: 1 },
+    sourceCounts: { speakup: 2, track_b: 1 },
   }
   fs.mkdirSync(TEST_DIR, { recursive: true })
   fs.writeFileSync(stateFile, JSON.stringify(savedState))

@@ -144,10 +144,14 @@ export function assertAuthoritativeDbReady(dbPath, cfg = {}) {
     let dbIdentityId = ''
     try {
       roDb = new DatabaseSync(snapshotDbPath, { readOnly: true })
-      const qc = roDb.prepare('PRAGMA quick_check(1)').get()
-      const qcVal = qc ? Object.values(qc)[0] : null
-      if (qcVal !== 'ok') {
-        throw new Error(`AUTHORITATIVE_DB_CORRUPT: PRAGMA quick_check 失败 (${qcVal})`)
+      const integrityCheck = roDb.prepare('PRAGMA integrity_check').all().map((row) => Object.values(row)[0])
+      if (integrityCheck.length !== 1 || integrityCheck[0] !== 'ok') {
+        throw new Error(`AUTHORITATIVE_DB_CORRUPT: PRAGMA integrity_check 失败 (${integrityCheck.join('; ')})`)
+      }
+
+      const foreignKeyViolations = roDb.prepare('PRAGMA foreign_key_check').all()
+      if (foreignKeyViolations.length > 0) {
+        throw new Error(`AUTHORITATIVE_DB_FOREIGN_KEY_VIOLATION: PRAGMA foreign_key_check 发现 ${foreignKeyViolations.length} 条违规`)
       }
 
       const tables = new Set(
@@ -200,8 +204,10 @@ export function assertAuthoritativeDbReady(dbPath, cfg = {}) {
         throw new Error('AUTHORITATIVE_DB_IDENTITY_MISSING: meta.identity_id 无有效身份')
       }
       if (cfg.identityId && String(cfg.identityId).trim() && dbIdentityId !== String(cfg.identityId).trim()) {
+        const configuredHash = createHash('sha256').update(String(cfg.identityId).trim()).digest('hex')
+        const databaseHash = createHash('sha256').update(dbIdentityId).digest('hex')
         throw new Error(
-          `MEMORY_CORE_IDENTITY_MISMATCH: 配置 identityId=${cfg.identityId} 与数据库 ${dbIdentityId} 不匹配`
+          `MEMORY_CORE_IDENTITY_MISMATCH: 配置与数据库身份不一致 (config_sha256=${configuredHash}, db_sha256=${databaseHash})`
         )
       }
     } catch (err) {
@@ -222,6 +228,8 @@ export function assertAuthoritativeDbReady(dbPath, cfg = {}) {
       dbMeta: dbMetaAfter,
       walMeta: walMetaAfter,
       identityId: dbIdentityId,
+      integrityCheck: 'ok',
+      foreignKeyViolations: 0,
     }
   } finally {
     // 6. 必须清理临时副本，保持环境干净

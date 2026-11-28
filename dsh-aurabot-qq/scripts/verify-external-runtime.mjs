@@ -205,13 +205,17 @@ export function verifyExternalRuntime(options = {}) {
   const rootDir = options.rootDir || process.env.DAFEIYU_ROOT;
   if (!rootDir) fail('DAFEIYU_ROOT_MISSING', 'DAFEIYU_ROOT is required; no fallback root is allowed');
   if (!fs.existsSync(rootDir)) fail('DAFEIYU_ROOT_MISSING', `root does not exist: ${rootDir}`);
+  const components = options.components || ['dsh', 'snowluma'];
+  if (!Array.isArray(components) || components.length === 0 || components.some((name) => !['dsh', 'snowluma'].includes(name))) {
+    fail('COMPONENTS_INVALID', 'components must contain dsh and/or snowluma');
+  }
   const homeDir = options.homeDir || os.homedir();
   const baseline = options.baseline || loadBaseline(options.baselinePath);
   return {
     dafeiyuRoot: path.resolve(rootDir),
     baselineId: baseline.baselineId,
-    dsh: verifyDsh(baseline),
-    snowluma: verifySnowLuma(baseline, path.resolve(rootDir), homeDir),
+    dsh: components.includes('dsh') ? verifyDsh(baseline) : undefined,
+    snowluma: components.includes('snowluma') ? verifySnowLuma(baseline, path.resolve(rootDir), homeDir) : undefined,
     status: 'PASS'
   };
 }
@@ -220,7 +224,7 @@ function parseArgs(argv) {
   const opts = {};
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i];
-    if (!['--root', '--baseline', '--home'].includes(key)) {
+    if (!['--root', '--baseline', '--home', '--component'].includes(key)) {
       throw new PreflightError('BAD_ARGUMENT', `unknown argument ${key}`);
     }
     opts[key.slice(2)] = argv[i + 1];
@@ -231,10 +235,12 @@ function parseArgs(argv) {
 export function main(argv = process.argv.slice(2)) {
   try {
     const args = parseArgs(argv);
+    const components = args.component ? [args.component] : undefined;
     const result = verifyExternalRuntime({
       rootDir: args.root,
       baselinePath: args.baseline,
-      homeDir: args.home
+      homeDir: args.home,
+      components
     });
     console.log(JSON.stringify(result, null, 2));
     return 0;

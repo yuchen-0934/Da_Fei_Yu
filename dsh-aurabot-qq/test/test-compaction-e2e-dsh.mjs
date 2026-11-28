@@ -186,9 +186,11 @@ async function bootDshHarness({ tmpDir, sessionsDir, adapter, mountCompaction = 
   const readContextTokens = (agent) => {
     try {
       const meter = resolveService('tokenMeter')
-      if (!meter || typeof meter.measure !== 'function' || !agent?.session) return { tokens: 0, error: null }
+      if (!meter || typeof meter.measure !== 'function' || typeof meter.estimateMessage !== 'function' || !agent?.session) {
+        return { tokens: 0, error: new Error('DSH tokenMeter 服务或 agent.session 不可用') }
+      }
       const measured = meter.measure(agent.session)
-      if (!measured || !Number.isFinite(Number(measured.totalTokens))) {
+      if (!measured || !Number.isFinite(Number(measured.totalTokens)) || Number(measured.totalTokens) < 0) {
         return { tokens: 0, error: new Error('tokenMeter.measure 返回无效 totalTokens') }
       }
       return { tokens: Number(measured.totalTokens), error: null }
@@ -196,56 +198,164 @@ async function bootDshHarness({ tmpDir, sessionsDir, adapter, mountCompaction = 
       return { tokens: 0, error }
     }
   }
+  const measurePendingInputTokens = (messages = []) => {
+    const meter = resolveService('tokenMeter')
+    if (!meter || typeof meter.estimateMessage !== 'function') throw new Error('DSH tokenMeter.estimateMessage 不可用')
+    let total = 0
+    for (const message of messages) {
+      const tokens = Number(meter.estimateMessage(message))
+      if (!Number.isFinite(tokens) || tokens < 0) throw new Error('tokenMeter.estimateMessage 返回无效 Token 数')
+      total += tokens
+    }
+    return total
+  }
 
   const dshCompactionBridge = createDshCompactionBridge({ resolveService, log })
+  const compactionHandlerWithMeter = (agent, pendingInputTokens) => async (args) => {
+    const result = await dshCompactionBridge({ ...args, agent })
+    const measured = readContextTokens(agent)
+    if (measured.error) throw Object.assign(new Error(`DSH tokenMeter 压缩后复计失败: ${measured.error.message}`), { code: 'METER_UNAVAILABLE' })
+    return { ...result, newEstimatedTokens: measured.tokens + pendingInputTokens }
+  }
+  const budgetAdmissions = new Map()
+  const budgetKey = (agent, turn = 0, step = 0) => `${String(agent?.session?.id || '')}:${Number(turn || 0)}:${Number(step || 0)}`
+  const resolveEffectiveMaxTokens = async (agent, config = {}) => {
+    for (const value of [config?.maxTokens, agent?.options?.maxTokens]) {
+      if (typeof value === 'number' && Number.isFinite(value) && value > 0) return Math.floor(value)
+    }
+    const llm = resolveService('llm')
+    if (llm && typeof llm.resolveModelInfo === 'function' && config?.provider && config?.model) {
+      const info = await llm.resolveModelInfo(config.provider, config.model)
+      if (Number.isSafeInteger(info?.defaultMaxTokens) && info.defaultMaxTokens > 0) return info.defaultMaxTokens
+    }
+    return 4096
+  }
   const hookResults = []
+  const requestInputs = []
 
-  // 挂载与 src/host.js 完全相同的 agent/pre-step 钩子逻辑
+  // 与 src/host.js 保持一致：pre-step 只准入，agent/request 对每次真实尝试预留一次。
   ctx.on('agent/pre-step', async (event, next) => {
     const decision = await next()
     if (!decision || decision.kind === 'reject' || event.signal?.aborted) return decision
-    const agent = event.agent
+    const agent = event.agent || ctx.get('agents').requireInitiator()
     const sessionId = agent?.session?.id
+    const messages = decision.messages || event.messages || []
     const meterSnapshot = readContextTokens(agent)
+    let pendingInputTokens = 0
+    let meterError = meterSnapshot.error
+    try { pendingInputTokens = measurePendingInputTokens(messages) } catch (error) { meterError = error }
     const hasCompaction = Boolean(resolveService('agentPresets').serviceFor(agent, 'compaction'))
     const check = await circuitBreakers.beforeStep({
       sessionId,
-      messages: decision.messages || event.messages || [],
+      messages,
       agent,
       signal: event.signal || null,
       contextTokens: meterSnapshot.tokens,
-      meterError: meterSnapshot.error,
-      compactionHandler: hasCompaction ? dshCompactionBridge : null,
+      pendingInputTokens,
+      meterError,
+      compactionHandler: hasCompaction ? compactionHandlerWithMeter(agent, pendingInputTokens) : null,
+      reserve: false,
+      turn: event.turn,
+      step: event.step,
     })
     hookResults.push(check)
     if (!check.allowed) {
       try { agent?.cancel?.({ kind: 'hook', reason: check.reason }) } catch {}
       return { kind: 'reject' }
     }
+    budgetAdmissions.set(budgetKey(agent, event.turn, event.step), {
+      inputTokens: check.estimatedInputTokens,
+      sessionId,
+      turn: event.turn,
+      step: event.step,
+    })
     return decision
+  })
+
+  ctx.on('agent/request', async (event, next) => {
+    const config = await next()
+    if (event.signal?.aborted) return config
+    const agent = event.agent || ctx.get('agents').requireInitiator()
+    const sessionId = agent.session.id
+    const key = budgetKey(agent, event.turn, event.step)
+    let admission = budgetAdmissions.get(key)
+    budgetAdmissions.delete(key)
+    if (!admission) {
+      const meterSnapshot = readContextTokens(agent)
+      const check = await circuitBreakers.beforeStep({
+        sessionId,
+        messages: [],
+        agent,
+        signal: event.signal || null,
+        contextTokens: meterSnapshot.tokens,
+        meterError: meterSnapshot.error,
+        compactionHandler: resolveService('agentPresets').serviceFor(agent, 'compaction') ? compactionHandlerWithMeter(agent, 0) : null,
+        reserve: false,
+        turn: event.turn,
+        step: event.step,
+      })
+      if (!check.allowed) throw Object.assign(new Error(`[ReasoningBudget] ${check.reason}: ${check.subReason || ''}`), { code: 'AURABOT_BUDGET_REJECTED' })
+      admission = { inputTokens: check.estimatedInputTokens, sessionId, turn: event.turn, step: event.step }
+    }
+    const maxTokens = await resolveEffectiveMaxTokens(agent, config)
+    const reserved = circuitBreakers.reserveModelCall({ sessionId, inputTokens: admission.inputTokens, maxTokens, turn: event.turn, step: event.step, agent })
+    if (!reserved.allowed) throw Object.assign(new Error(`[ReasoningBudget] ${reserved.reason}: ${reserved.subReason || ''}`), { code: 'AURABOT_BUDGET_REJECTED' })
+    return config
+  })
+
+  ctx.on('agent/assistant-stream', ({ frame }) => {
+    if (!frame) return
+    const agent = ctx.get('agents').requireInitiator()
+    if (frame.type === 'start') {
+      circuitBreakers.bindModelCall({ sessionId: agent.session.id, turn: frame.turn, step: frame.step, attemptId: frame.attemptId })
+      requestInputs.push({ sessionId: agent.session.id, turn: frame.turn, step: frame.step, attemptId: frame.attemptId, inputTokens: readContextTokens(agent).tokens })
+    } else if (frame.type === 'end' && frame.outcome?.kind === 'abandoned') {
+      circuitBreakers.onModelResponse({ sessionId: agent.session.id, turn: frame.turn, step: frame.step, attemptId: frame.attemptId, usage: null, status: 'UNKNOWN' })
+    }
+  })
+
+  ctx.on('session/event', (session, event) => {
+    const sessionId = session?.id
+    if (event?.type === 'assistant/message' || event?.type === 'assistant/attempt') {
+      circuitBreakers.onModelResponse({
+        sessionId,
+        usage: circuitBreakers.usageFromAssistantEvent(event),
+        turn: event.data?.turn,
+        step: event.data?.step,
+        attemptId: event.data?.attemptId,
+        status: event.type === 'assistant/attempt' ? 'FAILED' : (event.data?.interrupted ? 'UNKNOWN' : 'SETTLED'),
+      })
+    } else if (event?.type === 'turn/end') {
+      circuitBreakers.settlePendingCalls({ sessionId, turn: event.data?.turn })
+      const prefix = `${String(sessionId || '')}:${Number(event.data?.turn || 0)}:`
+      for (const key of budgetAdmissions.keys()) if (key.startsWith(prefix)) budgetAdmissions.delete(key)
+    }
   })
 
   return {
     ctx,
     circuitBreakers,
+    ledger,
+    budgetAdmissions,
+    requestInputs,
     hookResults,
     infos,
     warns,
     resolveService,
-    async createAgent(sessionId) {
+    async createAgent(sessionId, { maxTokens } = {}) {
       const handle = await ctx.get('agents').create({
         sessionId,
-        agentOptions: { provider: 'deepseek-account', model: 'deepseek-flash' },
+        agentOptions: { provider: 'deepseek-account', model: 'deepseek-flash', ...(maxTokens ? { maxTokens } : {}) },
         setup(agentCtx) {
           bindScopeParent(scopeOf(agentCtx), presetKey)
         },
       })
       return handle.agent
     },
-    async resumeAgent(resumeSessionId) {
+    async resumeAgent(resumeSessionId, { maxTokens } = {}) {
       const handle = await ctx.get('agents').resume({
         resumeSessionId,
-        agentOptions: { provider: 'deepseek-account', model: 'deepseek-flash' },
+        agentOptions: { provider: 'deepseek-account', model: 'deepseek-flash', ...(maxTokens ? { maxTokens } : {}) },
         setup(agentCtx) {
           bindScopeParent(scopeOf(agentCtx), presetKey)
         },
@@ -539,5 +649,89 @@ test('AURABOT-COMPACTION-ROOTCAUSE-001 真实 DSH Agent Loop + TokenMeter + Basi
     await agent.whenIdle()
     assert.equal(adapter.chatRequests.length, chatBefore + 1)
     assert.ok(h.ctx.get('tokenMeter').measure(agent.session).totalTokens < 470000)
+  })
+
+  await t.test('9a. 普通真实 AgentLoop 调用只预留一次，8192 输出上限不被 4096 截断', async () => {
+    const dir = path.join(baseTmp, 'case-budget-normal')
+    const sessionsDir = path.join(dir, 'sessions')
+    fs.mkdirSync(sessionsDir, { recursive: true })
+    const adapter = new MockDeepSeekAdapter()
+    const h = await bootDshHarness({ tmpDir: dir, sessionsDir, adapter })
+    t.after(() => h.dispose())
+
+    const agent = await h.createAgent('sess-budget-normal', { maxTokens: 8192 })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'BUDGET_NORMAL_SENTINEL' }], source: { kind: 'qq-inbound' } }))
+    await agent.whenIdle()
+
+    assert.equal(adapter.chatRequests.length, 1)
+    assert.equal(h.requestInputs.length, 1)
+    assert.equal(h.ledger.state.records.length, 1)
+    const record = h.ledger.state.records[0]
+    assert.equal(record.status, 'SETTLED')
+    assert.equal(record.effectiveMaxOutputTokens, 8192)
+    assert.equal(record.reservedTokens, record.reservedInputTokens + 8192)
+    assert.equal(record.inputTokens, 500)
+    assert.equal(record.outputTokens, 20)
+    assert.ok(record.modelCallId)
+    assert.ok(record.attemptId)
+  })
+
+  await t.test('9b. 工具多轮每次真实模型调用各保留一次预留与结算', async () => {
+    const dir = path.join(baseTmp, 'case-budget-tools')
+    const sessionsDir = path.join(dir, 'sessions')
+    fs.mkdirSync(sessionsDir, { recursive: true })
+    const adapter = new MockDeepSeekAdapter()
+    adapter.scriptedChatResponses.push(() => [
+      { type: 'tool-call-delta', index: 0, id: 'call-budget-1', name: 'qq_lookup', argumentsDelta: '{"q":"budget"}' },
+      { type: 'block-end', index: 0, block: { type: 'tool-call', id: 'call-budget-1', name: 'qq_lookup', arguments: '{"q":"budget"}' } },
+      { type: 'usage', usage: { inputTokens: 700, outputTokens: 30, totalTokens: 730 } },
+      { type: 'finish', reason: 'tool-calls' },
+    ])
+    adapter.scriptedChatResponses.push(() => [
+      { type: 'text-delta', index: 0, text: 'BUDGET_TOOL_DONE' },
+      { type: 'usage', usage: { inputTokens: 800, outputTokens: 40, totalTokens: 840 } },
+      { type: 'finish', reason: 'stop' },
+    ])
+    const h = await bootDshHarness({ tmpDir: dir, sessionsDir, adapter })
+    t.after(() => h.dispose())
+
+    const agent = await h.createAgent('sess-budget-tools', { maxTokens: 4096 })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'BUDGET_TOOL_SENTINEL' }], source: { kind: 'qq-inbound' } }))
+    await agent.whenIdle()
+
+    assert.equal(adapter.chatRequests.length, 2)
+    assert.equal(h.requestInputs.length, 2)
+    assert.equal(h.ledger.state.records.length, 2)
+    assert.equal(new Set(h.ledger.state.records.map((record) => record.modelCallId)).size, 2)
+    assert.deepEqual(h.ledger.state.records.map((record) => record.status), ['SETTLED', 'SETTLED'])
+    assert.deepEqual(h.ledger.state.records.map((record) => record.outputTokens), [30, 40])
+  })
+
+  await t.test('9c. 后台旧预留路径不产生账本记录，真实 AgentLoop 仍只预留一次', async () => {
+    const dir = path.join(baseTmp, 'case-budget-background')
+    const sessionsDir = path.join(dir, 'sessions')
+    fs.mkdirSync(sessionsDir, { recursive: true })
+    const adapter = new MockDeepSeekAdapter()
+    const h = await bootDshHarness({ tmpDir: dir, sessionsDir, adapter })
+    t.after(() => h.dispose())
+
+    const admission = await h.circuitBreakers.beforeStep({
+      sessionId: 'sess-budget-background',
+      messages: [],
+      contextTokens: 100,
+      pendingInputTokens: 5,
+      reserve: false,
+      turn: 1,
+      step: 0,
+    })
+    assert.equal(admission.allowed, true)
+    assert.equal(h.ledger.state.records.length, 0)
+
+    const agent = await h.createAgent('sess-budget-background', { maxTokens: 4096 })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'BUDGET_BACKGROUND_SENTINEL' }], source: { kind: 'qq-inbound' } }))
+    await agent.whenIdle()
+    assert.equal(adapter.chatRequests.length, 1)
+    assert.equal(h.ledger.state.records.length, 1)
+    assert.equal(h.ledger.state.records[0].status, 'SETTLED')
   })
 })

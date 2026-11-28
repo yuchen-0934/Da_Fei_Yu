@@ -1,8 +1,6 @@
 // 追问意图产生器（P4 收敛）
 //
-// 历史上 speakup 与 purpose 各有一份「她问了、主人 15~40 分钟没回、轻轻追一句」的实现，
-// 且 purpose 那份还会绕过 BehaviorGate。这里把它收敛成唯一实现：
-//   - 只做「检测 + 产生意图」，绝不发送、绝不调用 LLM；
+// 只做「检测 + 产生意图」，绝不发送、绝不调用 LLM：
 //   - 意图写进 BehaviorContext 的单一意图池，由 companion 主心跳统一消费并过闸门；
 //   - 幂等键优先用消息 mid，没有 mid 时退回 at，避免同一句话被追两次。
 
@@ -45,7 +43,7 @@ export function createNudgeIntent({ getConfig, hub, behaviorContext = null, log 
     const content = `【系统提醒，不是${owner}说的话】你刚才跟${owner}说「${String(lb.text || '').slice(-60)}」，${owner}已经 ${idle} 分钟没回了。可以轻轻追一句（比如「人呢」「睡着啦？」，或者换个话题），别催、别抱怨；觉得${owner}在忙就只回 [沉默]。`
 
     const intent = behaviorContext?.pushIntent?.({
-      type: 'purpose_nudge',
+      type: 'speakup_nudge',
       priority: 1,
       content,
       meta: {

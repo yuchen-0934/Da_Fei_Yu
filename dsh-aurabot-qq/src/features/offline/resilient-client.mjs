@@ -40,6 +40,8 @@ export function createResilientClient({
     client: inner, outboxFile, cacheFile, timeoutMs, staleMs, autoFlush, log, onAlert, resolveIdentityScope,
     // 墓碑回执校验通过后，把本地屏障条目从 pending 收敛为 confirmed（保留回执供重复重试核对）。
     onForgetAck: (receipt) => markBarrierConfirmed(receipt),
+    // flush 在 claim 后发现 Core 已取消：只 ack，不补投；本地屏障也必须真实落盘后解除。
+    onForgetCancelled: ({ eventId }) => removeCancelledBarrier(eventId),
   })
   const lastStates = { lastErrorKind: null, lastNoteState: null, lastNoteAgeMs: null }
 
@@ -191,6 +193,19 @@ export function createResilientClient({
     return changed
   }
 
+  /** 取消终态只解除隐私屏障，不伪造墓碑确认；写盘失败时恢复内存条目。 */
+  function removeCancelledBarrier(eventId) {
+    const previous = barrier.get(eventId)
+    if (!previous) return true
+    barrier.delete(eventId)
+    if (!saveBarrier()) {
+      barrier.set(eventId, previous)
+      return false
+    }
+    oc.invalidateNotes()
+    return true
+  }
+
   function barrierUnfinishedIds() {
     const out = []
     for (const [eventId, entry] of barrier) {
@@ -301,6 +316,13 @@ export function createResilientClient({
       targetType = String(targetType || 'memory')
       if (!targetId || !['memory', 'episode'].includes(targetType)) return { ok: false, error: 'INVALID_FORGET_TARGET' }
       const eid = eventId || randomUUID()
+      if (oc.isForgetCancelled?.(eid)) {
+        return {
+          ok: false, status: 409, error: 'FORGET_CANCELLED', eventId: eid, cancelled: true, duplicate: true, durable: true,
+          barrier: { active: false, persisted: true },
+          data: { ok: false, queued: false, eventId: eid, state: 'CANCELLED', cancelled: true, durable: true },
+        }
+      }
       refreshBarrier()
       const existing = barrier.get(eid)
       if (existing) {
@@ -420,65 +442,76 @@ export function createResilientClient({
       const eid = String(eventId || '')
       if (!eid) return { ok: false, error: 'MISSING_EVENT_ID' }
       if (typeof inner.forgetCancel !== 'function') return { ok: false, error: 'CANCEL_UNSUPPORTED' }
-      const res = await Promise.resolve()
-        .then(() => inner.forgetCancel({ eventId: eid, reason, chat }))
-        .catch((e) => ({ ok: false, error: e?.message || 'NETWORK' }))
-      const localEntry = barrier.get(eid)
-      if (!res?.ok || res?.data?.ok !== true || res?.data?.cancelled !== true
-        || res.data.eventId !== eid
-        || (localEntry && (String(res.data.targetId) !== localEntry.targetId
-          || String(res.data.targetType || localEntry.targetType || 'memory') !== (localEntry.targetType || 'memory')))) {
-        return { ok: false, error: res?.data?.error || res?.error || 'CANCEL_NOT_VERIFIED', eventId: eid }
-      }
-      let status = null
+      // 与 flush 的 claim → status → submit → ack 共用同一 eventId 锁：取消要么先于
+      // 投递令其停止，要么等待已提交的删除先收敛，绝不能越过 claim 擅自 ack。
+      oc.beginForgetCancellation(eid)
       try {
-        status = typeof inner.forgetStatus === 'function'
-          ? await inner.forgetStatus({ eventId: eid })
-          : null
-      } catch (e) {
-        status = { ok: false, error: e?.message || 'STATUS_UNAVAILABLE' }
+        return await oc.withForgetLock(eid, async () => {
+          const res = await Promise.resolve()
+            .then(() => inner.forgetCancel({ eventId: eid, reason, chat }))
+            .catch((e) => ({ ok: false, error: e?.message || 'NETWORK' }))
+          const localEntry = barrier.get(eid)
+          if (!res?.ok || res?.data?.ok !== true || res?.data?.cancelled !== true
+            || res.data.eventId !== eid
+            || (localEntry && (String(res.data.targetId) !== localEntry.targetId
+              || String(res.data.targetType || localEntry.targetType || 'memory') !== (localEntry.targetType || 'memory')))) {
+            return { ok: false, error: res?.data?.error || res?.error || 'CANCEL_NOT_VERIFIED', eventId: eid }
+          }
+          let status = null
+          try {
+            status = typeof inner.forgetStatus === 'function'
+              ? await inner.forgetStatus({ eventId: eid })
+              : null
+          } catch (e) {
+            status = { ok: false, error: e?.message || 'STATUS_UNAVAILABLE' }
+          }
+          const pending = status?.data?.pending
+          if (!status?.ok || status.data?.ok !== true || status.data.found !== true
+            || status.data.eventId !== eid || pending?.eventId !== eid || pending.state !== 'cancelled'
+            || (localEntry && (String(pending.targetId) !== localEntry.targetId
+              || String(pending.targetType || localEntry.targetType || 'memory') !== (localEntry.targetType || 'memory')))) {
+            return { ok: false, error: 'CANCEL_STATUS_NOT_VERIFIED', eventId: eid, status }
+          }
+          // Core 已核实取消：即使随后本地持久化失败，也禁止本进程再次登记/补投。
+          oc.markForgetCancelled(eid)
+          // ① 先持久化 Outbox ack（删除 Outbox 中的删除事件）；失败即中止，不得只删本地屏障。
+          try {
+            const outboxEntry = oc.forgetEntries().find((entry) => entry.id === eid)
+            if (outboxEntry && !oc.ackForget?.(eid, { cancelled: true })) throw new Error('OUTBOX_ACK_FAILED')
+          } catch (e) {
+            recordPersistFailure(`OUTBOX_ACK_FAILED: ${e?.message || e}`)
+            return {
+              ok: false,
+              status: 503,
+              error: 'FORGET_LOCAL_PERSIST_FAILED',
+              cancelled: false,
+              durable: false,
+              eventId: eid,
+              barrier: { active: true, persisted: false },
+            }
+          }
+          // ② 删除屏障条目并落盘；失败则回滚内存，屏障继续生效。
+          const prev = barrier.has(eid) ? { ...barrier.get(eid) } : null
+          barrier.delete(eid)
+          if (!saveBarrier()) {
+            if (prev) barrier.set(eid, prev)
+            recordPersistFailure('CANCEL_BARRIER_DELETE_PERSIST_FAILED')
+            return {
+              ok: false,
+              status: 503,
+              error: 'FORGET_LOCAL_PERSIST_FAILED',
+              cancelled: false,
+              durable: false,
+              eventId: eid,
+              barrier: { active: true, persisted: false },
+            }
+          }
+          oc.invalidateNotes()
+          return { ok: true, cancelled: true, eventId: eid, durable: true, data: res.data }
+        })
+      } finally {
+        oc.endForgetCancellation(eid)
       }
-      const pending = status?.data?.pending
-      if (!status?.ok || status.data?.ok !== true || status.data.found !== true
-        || status.data.eventId !== eid || pending?.eventId !== eid || pending.state !== 'cancelled'
-        || (localEntry && (String(pending.targetId) !== localEntry.targetId
-          || String(pending.targetType || localEntry.targetType || 'memory') !== (localEntry.targetType || 'memory')))) {
-        return { ok: false, error: 'CANCEL_STATUS_NOT_VERIFIED', eventId: eid, status }
-      }
-      // ① 先持久化 Outbox ack（删除 Outbox 中的删除事件）；失败即中止，不得只删本地屏障。
-      try {
-        const outboxEntry = oc.forgetEntries().find((entry) => entry.id === eid)
-        if (outboxEntry && !oc.ackForget?.(eid)) throw new Error('OUTBOX_ACK_FAILED')
-      } catch (e) {
-        recordPersistFailure(`OUTBOX_ACK_FAILED: ${e?.message || e}`)
-        return {
-          ok: false,
-          status: 503,
-          error: 'FORGET_LOCAL_PERSIST_FAILED',
-          cancelled: false,
-          durable: false,
-          eventId: eid,
-          barrier: { active: true, persisted: false },
-        }
-      }
-      // ② 删除屏障条目并落盘；失败则回滚内存，屏障继续生效。
-      const prev = barrier.has(eid) ? { ...barrier.get(eid) } : null
-      barrier.delete(eid)
-      if (!saveBarrier()) {
-        if (prev) barrier.set(eid, prev)
-        recordPersistFailure('CANCEL_BARRIER_DELETE_PERSIST_FAILED')
-        return {
-          ok: false,
-          status: 503,
-          error: 'FORGET_LOCAL_PERSIST_FAILED',
-          cancelled: false,
-          durable: false,
-          eventId: eid,
-          barrier: { active: true, persisted: false },
-        }
-      }
-      oc.invalidateNotes()
-      return { ok: true, cancelled: true, eventId: eid, durable: true, data: res.data }
     },
 
     /**
@@ -538,7 +571,8 @@ export function createResilientClient({
       if (eventId && barrierEntry) {
         const status = await fetchForgetStatus(eventId)
         if (status && statusMatchesEntry(status, barrierEntry) && status.pending.state === 'cancelled') {
-          const outboxAck = outboxEntry ? oc.ackForget(eventId) : true
+          oc.markForgetCancelled(eventId)
+          const outboxAck = outboxEntry ? oc.ackForget(eventId, { cancelled: true }) : true
           if (!outboxAck) {
             return { ok: false, error: 'OUTBOX_ACK_FAILED', eventId, core, coreOk, coreReset, barrierActive: wrap.hasPendingForget(), confirmed: false }
           }

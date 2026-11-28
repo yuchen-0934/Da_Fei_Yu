@@ -25,6 +25,7 @@ const ID_RE = /^[a-z][a-z0-9-]{1,39}$/
 const ENTRY = ['index.mjs', 'index.js']
 const DOC = 'API.md'
 const TYPES = 'aurabot.d.ts'
+export const RETIRED_MODULE_IDS = new Set(['heybox', 'pet', 'group-admin', 'purpose', 'qzone-social', 'tieba-reader'])
 
 export const userDir = () => dataDir('modules')
 
@@ -86,7 +87,7 @@ export function scanUser() {
   let names = []
   try { names = readdirSync(userDir(), { withFileTypes: true }) } catch (error) { return out }
   for (const e of names) {
-    if (!e.isDirectory() || /^[_.]/.test(e.name)) continue
+    if (!e.isDirectory() || /^[_.]/.test(e.name) || RETIRED_MODULE_IDS.has(e.name)) continue
     const dir = join(userDir(), e.name)
     const file = entryOf(dir)
     if (file) out.push({ id: e.name, dir, file })
@@ -642,6 +643,7 @@ export function createModules({ ctx, core, getConfig, setConfig, logger, version
   /** 新建一个自己写的模块（从模板）。 */
   function create(id, name) {
     if (!ID_RE.test(id)) return { ok: false, message: 'id 要小写字母开头，只能有小写字母、数字和 -，比如 weather' }
+    if (RETIRED_MODULE_IDS.has(id)) return { ok: false, message: `${id} 已退役，不能创建` }
     const dir = join(userDir(), id)
     if (existsSync(dir)) return { ok: false, message: `modules/${id} 已经有了` }
     mkdirSync(dir, { recursive: true })

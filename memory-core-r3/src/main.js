@@ -6,6 +6,7 @@ import { openDb } from './db.js'
 import { createStore } from './store.js'
 import { createApi } from './api.js'
 import { resolve } from 'node:path'
+import { createHash } from 'node:crypto'
 import { acquireInstanceLock, instanceIdentity } from './instance-lock.js'
 import { resolveCoreIdentity } from './identity.js'
 import { initP0ValueAxioms } from './value-guard.js'
@@ -46,7 +47,8 @@ server.listen(cfg.port, cfg.host, () => {
   console.log(`[memory-core] db = ${dbPath}`)
   console.log(`[memory-core] health: GET /health   callers: ${Object.keys(cfg.callers).join(', ')}`)
   const h = store.health()
-  console.log(`[memory-core] identity: ${coreIdentity.identity_id} (${coreIdentity.name})`)
+  const identityHash = createHash('sha256').update(coreIdentity.identity_id).digest('hex')
+  console.log(`[memory-core] identity_sha256: ${identityHash} continuity=${coreIdentity.continuity_status}`)
   console.log(`[memory-core] counts: memories=${h.counts.memories} episodes=${h.counts.episodes} persons=${h.counts.persons} evidence=${h.counts.evidence} migrated=${h.migrated}`)
 })
 

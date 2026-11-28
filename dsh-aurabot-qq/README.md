@@ -1,27 +1,15 @@
 # Aurabot · 住在 QQ 里的大肥鱼
 
-DeepSeek Harness（DSH）插件。DSH 里的 AI 以独立 QQ 号「大肥鱼」的身份住进 QQ：有人格、心情和记忆，能看图、发语音、听语音、发和收表情包、用自己的声音翻唱、写 QQ 空间日记、逛空间回评论、刷 B 站发评论、刷小黑盒看帖发帖，还会主动找你聊天。
+DeepSeek Harness（DSH）插件。DSH 里的 AI 以独立 QQ 号「大肥鱼」的身份住进 QQ：有人格、心情和记忆，能看图、发语音、听语音、发和收表情包、用自己的声音翻唱、写 QQ 空间日记、刷 B 站发评论，还会主动找你聊天。
 
 ```
 QQ ⇄ SnowLuma（OneBot v11，你自己安装）⇄ Aurabot 插件 ⇄ DSH 会话（Aurabot 自带的 preset + 人格）
 ```
 
-- **入口**：DSH 左侧栏「自动化任务」下面的「Aurabot」。整页面板用标签分功能：概览、连接、人格、权限、聊天、模型、语音、表情包、生图、空间日记、主动搭话、心情与记忆、翻唱、B站、抖音、小黑盒、本地接口、扩展、日志。
+- **入口**：DSH 左侧栏「自动化任务」下面的「Aurabot」。整页面板用标签分功能：概览、连接、人格、权限、聊天、模型、语音、表情包、生图、空间日记、主动搭话、心情与记忆、翻唱、B站、抖音、本地接口、扩展、日志。
 - **开放**：每项本事都是模块，能关、能替换、能复制一份来改；自己写的模块放在数据目录 `modules/`，升级不覆盖、保存即生效。连群聊插话策略、交给她的提示词、回复怎么拆、最终发出去什么、用哪个模型都能用模块改。说明见 [src/modules/API.md](src/modules/API.md)，不会写就让 DSH 照着写。
 - **会话**：每个 QQ 私聊或群各对应一个 DSH 会话，都放在侧栏的「Aurabot · QQ」工作区里，可以点开看她想了什么、调了什么工具，也可以直接插话。
 - **安全默认**：总开关关、试运行开。不手动打开，一句都不会发到 QQ。
-
-## 刷小黑盒
-
-用你的小黑盒账号逛游戏社区。面板「小黑盒」页：填 Cookie、检查登录、配逛法、看额度和热榜预览。
-
-- **要准备什么**：浏览器登录 [小黑盒](https://www.xiaoheihe.cn/) 后，把整串 Cookie 粘进面板。`pkey` 必须有（读接口用）；想让它能点赞、评论、发帖，还得有 `x_xhh_tokenid`（F12 → Application → Cookies 里能复制到，这个不是 HttpOnly）。
-- **它会做什么**：定时看信息流、读帖子正文和热评；有热榜和搜索；按权限决定点不点赞、评不评论。写操作各自有权限开关（「权限」页），默认只认主人私聊。
-- **发帖**：走「文章」模式（`link_tag=11`），正文按空行分段，图片走小黑盒图床（腾讯云 COS 直传），所以图片能真正插在文字中间。发帖前它自己会过一遍自检：先看热榜挑题、再看社区高赞帖的角度、素材里必须有具体数字；标题不重复正文首行、不编造第一人称经历、正文 200-800 字、不碰政治和价格判断。
-- **发帖风格（三选一，面板里选默认，也能单次指定）**：`diary` = 大肥鱼日记，跟空间日记同一个味——第一人称随手记，可以写今天刷到这条时的反应、想吃白米饭，120-300 字，不分小标题；`news` = 热搜文，报道新闻体，开门见山讲清楚这事、摆具体数字，钩子→信息 3-4 段→我的判断→抛问题，200-800 字；`mix`（默认）= 肥鱼热搜，用日记的口吻写热搜，新闻信息要真、语气是「我跟你说个事」，150-500 字。
-- **几个踩过的坑（已修在内核里）**：帖子类型 28（动态）只能纯文本，塞 HTML 会把标签原样显示；分区 id 必须是真实存在的 `7214` 盒友杂谈 / `18745` 数码硬件 / `806933` AI，网上抄来的 58144 并不存在，会一直报「错误的帖子类型」。
-- **限速**：帖详情和搜索接口查太勤会弹验证码，还可能连坐浏览器登录态。内核统一 900ms 限速，搜索单独 8 秒，被挡时自动降级去翻信息流，不会反复硬试。
-- **工具**：`heybox_feed`（刷信息流）、`heybox_watch`（读帖子+热评）、`heybox_hot`（热榜）、`heybox_search`（搜帖找角度）、`heybox_topics`（查分区）、`heybox_like`、`heybox_comment`、`heybox_post`（发帖，可带图）、`heybox_delete`（删自己的帖）。
 
 ## 安装
 
@@ -78,12 +66,12 @@ dsh plugin --profile <profile> add github:accomplish07zrh-eng/dsh-aurabot-qq
 | 模块 | 除了核心（配置、QQ 网关、聊天中枢、人格、权限、面板），每项本事都是模块（`src/modules/`）。内核（`src/core/modules.js`）负责开关、替换、热重载和出错隔离：模块注册的工具、上下文、规则、命令、事件、定时任务、接口都记在它名下，停下时一起撤掉；聊天中枢用到表情、语音、心情、记忆时，找的都是当时在跑的那个模块。用户模块放在数据目录 `modules/`（升级不碰），和内置模块同名就是替换。扩展接口版本化，说明见 `src/modules/API.md`、类型见 `src/modules/aurabot.d.ts`（每次启动复制到 `modules/`）。聊天主流程留了改写挂钩：群聊决定、提示词、回复拆条、最终发送、模型选择、人格和规则。自己写的模块按快照加载（多文件、npm 依赖都能热重载），面板「扩展」页有模拟测试（截获发送，不真发）。 |
 | 本地接口 | 语音合成、生图、翻唱换声、语音识别都能换成自己电脑上的模型或服务：面板生成带示例的脚本（放在数据目录 local/，升级不覆盖、改完即生效），也可以「复制给 DSH 的话」让 DSH 照接口说明帮你改。 |
 | QQ 命令 | 主人在 QQ 里直接发 `/silent` `/active` `/quiet` `/chatty` `/model` `/sing` `/remember` `/status` 等管她，总开关关着也能用。 |
-| 工具 | 由各模块提供，按会话注册（`agent.ctx.tools.register`），只出现在 Aurabot 的会话里。群管在工具层校验这一轮有主人下令、对象不是主人、她在群里有管理权限；点歌、生图校验「这一轮说话的人全是主人」，不只靠人格约束。 |
+| 工具 | 由各模块提供，按会话注册（`agent.ctx.tools.register`），只出现在 Aurabot 的会话里。点歌、生图等操作校验「这一轮说话的人全是主人」，不只靠人格约束。 |
 | QQ 网关 | OneBot v11：WS 收事件（实时），HTTP 调接口（没填 HTTP 就都走 WS）。用 SnowLuma 时插件从它的配置文件自动读取端口和令牌；接自己的 OneBot 机器人（`gateway: "onebot"`）时只连你填的地址，不启动、不注入任何东西。不管哪种，连上后都先用 `get_login_info` 核对登录的是不是机器人号。 |
 | SnowLuma 管理 | SnowLuma 的 EULA 第 5.4 条不允许「通过自动化脚本部署」，所以插件不下载，也不替你同意协议：协议全文显示在面板里，由你本人勾选同意。插件只启停你自己装好的那一份（后台运行，不弹窗口）；第一次启动时用 `SNOWLUMA_WEBUI_BOOTSTRAP_PASSWORD` 设一个自己生成的控制台密码。注入前用 `/api/processes` 核对每个 QQ 进程登录的号，只注入机器人号（SnowLuma 认不出号时，只在唯一一个认不出号的进程上注入，连上后用 `get_login_info` 核对，不是机器人号就断开并撤销）；`hookAutoLoad` 永远关。 |
 | 语音 | TTS 用 edge-tts（装在插件自己的 Python 虚拟环境里，Windows / Linux / macOS 都行），也可以接本地的 CosyVoice、GPT-SoVITS；Windows 上装不上时用 Windows 自带中文语音兜底。面板「语音」页还能用**翻唱里导入的 RVC 音色**给语音条变声：先 TTS 再变声，让说话和唱歌是同一个声音（翻唱环境要装好；失败自动用原声）。ASR 先用 QQ 自带的语音转文字（`fetch_ptt_text`），再试 DSH 的 `speechToText`。 |
 | 表情包 | 只收真正的表情（`sub_type=1`、mface、带 `emoji_id` 的），再过尺寸、宽高比、体积、MD5 去重、每小时限额几道关。收下后 `add_custom_face`，视觉模型起备注后 `modify_custom_face`。商城表情按商城表情原样发；面板里能改表情的名字和标签；关掉表情包后回复里写的表情也不发。 |
-| 空间 | 空间日记用 `send_qzone_msg`，在专用的后台会话里写，结合当天聊天流水。空间互动：定期看自己说说下的新评论和回复（按整串评论来回，一串只回一次），逛好友动态按概率点赞、评论；评论时结合说说内容和楼里已有的评论。 |
+| 空间 | 空间日记用 `send_qzone_msg`，在专用的后台会话里写，结合当天聊天流水。 |
 | 翻唱 | 点歌（`qq_song_cover` 工具或 `/sing`）→ 网易云下载（weapi，可填 Cookie 下会员歌）→ 先截要发的那一段 → audio-separator 分离人声和伴奏 → Applio（RVC，固定版本）换成她的音色 → ffmpeg 混音 → 发语音条。插件不带音色，用户在面板里导入自己有权使用的 .pth / zip。一键安装不依赖电脑上的 Python / git / uv，可以选装到哪个盘，进度可见，下载走系统代理并能断点续传。 |
 
 ## 目录
@@ -91,11 +79,11 @@ dsh plugin --profile <profile> add github:accomplish07zrh-eng/dsh-aurabot-qq
 ```
 src/host.js            插件入口（宿主半边）：核心 + 面板接口 /aurabot/api/*
 src/core/modules.js    模块内核：加载、开关、替换、热重载、出错隔离
-src/modules/           12 个内置模块 + 扩展接口说明 API.md + 类型 aurabot.d.ts + 新模块模板
+src/modules/           13 个内置模块 + 扩展接口说明 API.md + 类型 aurabot.d.ts + 新模块模板
 src/chat/              消息中枢、群聊策略、回复解析、白名单与权限
 src/onebot/client.js   OneBot v11 客户端（HTTP + WS，自动重连）
 src/snowluma/          SnowLuma 管理（检测、启停、只注入机器人号）
-src/features/          表情包、空间日记和空间互动、心情、记忆、主动搭话、生图
+src/features/          表情包、空间日记、心情、记忆、主动搭话、生图
 src/song/              翻唱：网易云、安装器、分离 / 变声 / 混音流水线、音色导入
 src/voice/             文字转语音、WAV 处理
 src/tools/tools.js     工具的写法（defineTool）
@@ -106,11 +94,22 @@ cordis.patch.yml       插件与两个 preset 的挂载声明
 test/                  单元测试 + 端到端测试（假 DSH 宿主 + 模拟 OneBot）
 ```
 
-## 可选扩展
-
-[逛贴吧（只读）](extensions/tieba-reader/README.md) 支持搜索、看帖、首页推荐／热门、配置贴吧定时浏览和给主人分享。以独立用户模块构建安装，自动浏览默认关闭，不提供发帖、回帖或点赞接口。
-
 ## 测试
+
+本地合成单元测试（假 DSH 宿主、模拟 OneBot，不要求安装 DSH）：
+
+```
+npm run test:unit
+```
+
+真实 DSH 原生集成测试（TokenMeter、BasicCompactionEngine、AgentLoop、470K/500K）必须显式指向实装模块目录；缺少 `DSH_MODULES_DIR` 时按环境缺失失败，不伪造集成通过：
+
+```
+$env:DSH_MODULES_DIR = "<实装 @deepseek-ai 模块目录>"
+npm run test:dsh-integration
+```
+
+完整门禁同时运行两层，因此也需要可用的 `DSH_MODULES_DIR`：
 
 ```
 npm test
@@ -124,17 +123,6 @@ npm test
 
 - **协作 / 交流 QQ 群**：**554850395**（项目维护和想法讨论都在这里；装不上、报错了也可以进来问，尽量先带上面板「日志」里的报错和版本号）
 - **GitHub**：[issue](https://github.com/accomplish07zrh-eng/dsh-aurabot-qq/issues) 报 bug / 提需求，[PR](https://github.com/accomplish07zrh-eng/dsh-aurabot-qq/pulls) 提代码；提之前先翻一下有没有重复。贡献者名单见版本说明和 PR 记录。
-
-## 桌宠的来源
-
-桌面上的那只小鱼和侧栏「桌宠」页**不是本项目自研的设计**：客户端形态（Electron 透明置顶窗、HTTP 长轮询、气泡与右键菜单）、
-拖拽甩抛物理、pet pack 目录约定、以及工作状态六档 / 碎碎念动画的命名约定，都移植自
-[dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（作者 [PC2005-cloud](https://github.com/PC2005-cloud)，代码 MIT）。
-Aurabot 这边做的是适配层：接进模块体系、和「主动搭话」的载体互斥、面板设置、DSH 会话事件联动。
-
-「大肥鱼」形象与动画素材是 **CC BY-NC-SA 4.0**（署名 · 非商业 · 相同方式共享，作者声明不可商用），
-**不随本仓库分发**，需要动画请自行从 dsh-pet 的 Release 取得并遵守其许可。
-完整署名与许可原文见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 ## 致谢
 

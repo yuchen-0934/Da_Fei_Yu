@@ -1,5 +1,5 @@
 // 统一自主行为决策闸门 (Behavior Gate) - WP1
-// 统一协调主动搭话 (speakup)、目的引擎 (purpose)、桌宠碎碎念 (pet-whisper) 与生活轨 (Track B)
+// 统一协调主动搭话 (speakup)、生活轨 (Track B) 与群聊主动插话/接话
 // 职责：
 //   1. 判断是否应该主动表达与适合表达；
 //   2. 统一全局安静时段、冷却时间与每日总量限制；
@@ -13,9 +13,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { dataDir, readJson, writeJson } from './store.js'
 
 export const SOURCE_PRIORITY = {
-  purpose: 1,      // 目的驱动搭话（最高优先级）
   speakup: 2,      // 陪伴空闲主动搭话
-  pet_whisper: 3,  // 桌面桌宠碎碎念
   track_b: 4,      // 生活轨自主分享建议
   group_interaction: 5, // 群聊主动插话/接话 (P1-A)
 }
@@ -157,7 +155,7 @@ export function createBehaviorGate({ getConfig = null, log = console } = {}) {
   function getMergedConfig() {
     const raw = getConfig ? getConfig() : {}
     const bg = raw?.behaviorGate || {}
-    const userMax = bg.maxProactivePerDay ?? raw?.speakUp?.maxPerDay ?? raw?.ext?.purpose?.maxPerDay
+    const userMax = bg.maxProactivePerDay ?? raw?.speakUp?.maxPerDay
     const systemMax = DEFAULT_BEHAVIOR_CONFIG.maxProactivePerDay
     const effectiveMax = userMax != null && !Number.isNaN(Number(userMax))
       ? Math.min(Number(userMax), systemMax)
@@ -192,8 +190,8 @@ export function createBehaviorGate({ getConfig = null, log = console } = {}) {
   /**
    * 行为准入判定与原子配额预留 (Atomic Check & Reserve)
    * @param {object} p
-   * @param {string} p.source - 行为来源 (purpose | speakup | pet_whisper | track_b | group_interaction)
-   * @param {string} [p.type] - 意图类型 / 来源覆写（如 purpose_nudge）
+   * @param {string} p.source - 行为来源 (speakup | track_b | group_interaction)
+   * @param {string} [p.type] - 意图类型 / 来源覆写（如 speakup_nudge）
    * @param {string} [p.text] - 拟发送文本（用于查重与出站红线）
    * @param {string} [p.chatId] - 目标会话（用于判定群聊/私聊场景）
    * @param {boolean} [p.outbound] - 文本是否为真正要外发的文本（群聊入站判断时为 false）

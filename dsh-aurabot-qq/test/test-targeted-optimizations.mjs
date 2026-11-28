@@ -135,7 +135,7 @@ await testAsync('BehaviorGate 在预留前拦截外发红线且不消耗配额',
   const gate = createBehaviorGate({ getConfig: gateCfg(), log: silentLog })
   gate.reset()
   const now = Date.parse('2026-11-16T06:00:00Z')
-  const r = gate.canAct({ source: 'purpose', text: 'PRIVATE_OWNER 泄漏', chatId: 'group:123', now })
+  const r = gate.canAct({ source: 'group_interaction', text: 'PRIVATE_OWNER 泄漏', chatId: 'group:123', now })
   assert.equal(r.allowed, false)
   assert.equal(r.code, 'BLOCKED_BY_VALUE_GUARD')
   assert.equal(gate.getStatus().totalCount, 0)
@@ -162,7 +162,7 @@ await testAsync('nudge-intent 只入池、不发送，且同一句只产生一�
   try {
     assert.equal(gen.maybeEnqueue(now), true)
     assert.equal(ctx.listIntents({ now }).length, 1)
-    assert.equal(ctx.listIntents({ now })[0].type, 'purpose_nudge')
+    assert.equal(ctx.listIntents({ now })[0].type, 'speakup_nudge')
     assert.equal(ctx.listIntents({ now })[0].priority, 1)
     assert.equal(gen.maybeEnqueue(now), false, '同一 mid 不能追第二次')
   } finally {
@@ -173,7 +173,7 @@ await testAsync('nudge-intent 只入池、不发送，且同一句只产生一�
   assert.equal(ctx.takeIntent({ now }), null, '意图消费后必须从池中移除')
 })
 
-await testAsync('companion 主心跳消费意图并统一过闸门（只开 purpose 时追问不断）', async () => {
+await testAsync('companion 主心跳消费意图并统一过闸门（关闭定时搭话时追问仍可投递）', async () => {
   const cfg = {
     enabled: true,
     ownerQQ: '1',
@@ -202,7 +202,7 @@ await testAsync('companion 主心跳消费意图并统一过闸门（只开 purp
   }
   let pending = [{
     id: 'intent-1',
-    type: 'purpose_nudge',
+    type: 'speakup_nudge',
     priority: 1,
     content: '【系统提醒】轻轻追一句。',
     createdAt: Date.now(),
@@ -224,11 +224,63 @@ await testAsync('companion 主心跳消费意图并统一过闸门（只开 purp
     nudgeIntent: null,
   })
   await speakUp.tick()
-  assert.equal(pushed.length, 1, '只开 purpose 时也必须由主心跳消费并投递')
+  assert.equal(pushed.length, 1, '关闭定时搭话时也必须由主心跳消费并投递追问')
   assert.equal(pushed[0].target, 'private:1')
   assert.equal(pushed[0].text, '人呢，睡着啦？')
   assert.equal(gate.getStatus().totalCount, 1, '追问必须按真实投递回执计入统一配额')
   assert.equal(pending.length, 0, '意图消费后必须清空')
+})
+
+await testAsync('companion 关闭定时搭话时仍能生成并投递新追问', async () => {
+  const cfg = {
+    enabled: true,
+    ownerQQ: '1',
+    ownerName: '主人',
+    behaviorGate: { enabled: true, ownerProactiveEnabled: true, quietHours: [0, 0], globalCooldownMinutes: 0, maxProactivePerDay: 10, timeZone: 'Asia/Shanghai' },
+    speakUp: { enabled: false, nudge: true, awakeFrom: 0, awakeTo: 24, idleMinutes: 40, maxPerDay: 4, minIntervalMinutes: 60, maxIntervalMinutes: 180 },
+  }
+  const gate = createBehaviorGate({ getConfig: () => cfg, log: silentLog })
+  gate.reset()
+  const pushed = []
+  const hub = {
+    lastOwnerChatAt: Date.now() - 30 * 60_000,
+    lastBotToOwner: { at: Date.now() - 20 * 60_000, text: '你在干嘛？', mid: 'mid-tick-generate' },
+    canaryProactiveBlocked: () => false,
+    runSystemTurn: async () => '人呢，睡着啦？',
+    deliverProactive: async (target, text, { source, reservationId, endocrine }) => {
+      const check = gate.canAct({ source, text, chatId: target, endocrine, reservationId })
+      if (!check.allowed) {
+        gate.commitAct({ reservationId, source, success: false, error: check.reason })
+        return { ok: false, reason: check.reason }
+      }
+      pushed.push({ target, text })
+      gate.commitAct({ reservationId: check.reservationId, source, success: true, text })
+      return { ok: true }
+    },
+  }
+  const ctx = createBehaviorContext({ hub, getConfig: () => cfg, log: silentLog })
+  const gen = createNudgeIntent({ getConfig: () => cfg, hub, behaviorContext: ctx, log: silentLog })
+  const oldRandom = Math.random
+  Math.random = () => 0.1
+  try {
+    const { createSpeakUp } = await import('../src/features/companion.js')
+    const speakUp = createSpeakUp({
+      getConfig: () => cfg,
+      hub,
+      log: silentLog,
+      isMuted: () => false,
+      behaviorGate: gate,
+      behaviorContext: ctx,
+      nudgeIntent: gen,
+    })
+    await speakUp.tick()
+  } finally {
+    Math.random = oldRandom
+  }
+  assert.equal(pushed.length, 1, '关闭定时搭话时也必须生成并投递追问')
+  assert.equal(pushed[0].target, 'private:1')
+  assert.equal(ctx.listIntents({ now: Date.now() }).length, 0, '新追问生成后必须被消费')
+  assert.equal(gate.getStatus().totalCount, 1, '新追问必须按真实投递回执计入统一配额')
 })
 
 console.log('\n5. 心情只读投影（C9）')
@@ -259,22 +311,20 @@ await testAsync('投影只读：不写 mood.json，也不回传 nudge', () => {
 console.log('\n6. L2 瞬态偏置（C10 能力 / IDENTITY-ASSEMBLY-001 下的唯一规范实现）')
 await testAsync('无瞬态输入时不注入任何内容（绝不污染 prompt）', () => {
   assert.equal(composeTransientBias({}), '')
-  assert.equal(composeTransientBias({ moodHint: '   ', purposeBias: null, toneProfile: 'normal' }), '')
+  assert.equal(composeTransientBias({ moodHint: '   ', toneProfile: 'normal' }), '')
 })
 await testAsync('心情提示受 60 字预算约束并进入 L2 块', () => {
   const out = composeTransientBias({ moodHint: '有'.repeat(200) })
   assert.ok(out.startsWith('（此刻的情绪底色：'), '应带心情提示：' + out.slice(0, 30))
   assert.ok(out.length <= 420, '整段必须受总预算约束：' + out.length)
 })
-await testAsync('严肃议题只挂 L2 且优先于心情/目的偏向', () => {
-  const out = composeTransientBias({ serious: true, moodHint: '有点低落', purposeBias: { text: '想安静陪着' } })
+await testAsync('严肃议题只挂 L2 且优先于心情', () => {
+  const out = composeTransientBias({ serious: true, moodHint: '有点低落' })
   assert.ok(out.includes('【L2 瞬态偏置】'), '应打上 L2 标记')
   assert.ok(out.indexOf('严肃议题') < out.indexOf('此刻的情绪底色'), '严肃议题必须排在最前')
-  assert.ok(out.includes('有点低落') && out.includes('想安静陪着'), '心情与目的偏向都要保留')
+  assert.ok(out.includes('有点低落'), '心情必须保留')
 })
-await testAsync('目的偏向受 40 字预算约束；toneProfile 只在非严肃时生效', () => {
-  const out = composeTransientBias({ purposeBias: '目的'.repeat(100) })
-  assert.ok(out.length <= 80, '目的偏向行必须被截断：' + out.length)
+await testAsync('toneProfile 只在非严肃时生效', () => {
   const soft = composeTransientBias({ toneProfile: 'soft' })
   assert.ok(soft.includes('语气放软'), 'soft 语气应生效')
   const seriousTone = composeTransientBias({ toneProfile: 'soft', serious: true })

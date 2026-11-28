@@ -23,10 +23,26 @@ export function checkAllowed(cfg, msg) {
     : { allowed: false, reason: '不在群白名单' }
 }
 
+/** 只有完整、自洽的主人私聊身份才可进入 private preset。冲突身份一律保持 social。 */
+export function isOwnerPrivate(cfg, chat) {
+  const owner = String(cfg?.ownerQQ || '').trim()
+  const userId = String(chat?.userId ?? '').trim()
+  const chatId = String(chat?.chatId ?? '').trim()
+  const groupId = String(chat?.groupId ?? '').trim()
+  const channel = String(chat?.channel ?? '').trim()
+  const peerId = String(chat?.peerId ?? '').trim()
+  return chat?.kind === 'private'
+    && Boolean(owner && userId)
+    && userId === owner
+    && !groupId
+    && (!channel || channel === 'private')
+    && chatId === `private:${userId}`
+    && (!peerId || peerId === userId)
+}
+
 /** 这个会话用哪一档权限。群聊永远不超过 social。 */
 export function levelFor(cfg, chat) {
-  const owner = String(cfg.ownerQQ || '')
-  if (chat.kind === 'private' && chat.userId === owner) {
+  if (isOwnerPrivate(cfg, chat)) {
     return LEVELS.includes(cfg.ownerLevel) ? cfg.ownerLevel : 'full'
   }
   return 'social'
@@ -38,7 +54,7 @@ export function presetFor(level, cfg) {
   return cfg && cfg.longTasks ? 'aurabot-private-long' : 'aurabot-private'
 }
 
-/** 只有主人能做的事（群管、点歌、写文件……）。 */
+/** 只有主人能做的事（点歌、写文件……）。 */
 export function isOwner(cfg, userId) {
   return String(userId || '') !== '' && String(userId) === String(cfg.ownerQQ || '')
 }
@@ -46,9 +62,7 @@ export function isOwner(cfg, userId) {
 /** 改资料类操作（改昵称 / 签名 / 头像、改 B 站签名），以及处理好友申请、改白名单的三档权限。 */
 export const PROFILE_PERM_LEVELS = ['off', 'owner', 'all']
 export const DOUYIN_PERM_KEYS = ['douyinBrowse', 'douyinLike', 'douyinComment', 'douyinShareOwner', 'douyinDm']
-/** 小黑盒：浏览（含热榜/搜索）、点赞、评论、发帖（含删自己的帖）。 */
-export const HEYBOX_PERM_KEYS = ['heyboxBrowse', 'heyboxLike', 'heyboxComment', 'heyboxPost']
-export const PROFILE_PERM_KEYS = ['qqNickname', 'qqSignature', 'qqAvatar', 'biliSign', 'biliAvatar', 'qqFriendRequest', 'whitelist', ...DOUYIN_PERM_KEYS, ...HEYBOX_PERM_KEYS]
+export const PROFILE_PERM_KEYS = ['qqNickname', 'qqSignature', 'qqAvatar', 'biliSign', 'biliAvatar', 'qqFriendRequest', 'whitelist', ...DOUYIN_PERM_KEYS]
 /** 没设过的档位：一律默认仅主人（含抖音浏览/互动/改资料项；用户要放开自己在面板开）。 */
 export const profilePermDefault = (key) => 'owner'
 export const permOf = (cfg, key) => {

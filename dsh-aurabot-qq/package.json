@@ -1,6 +1,6 @@
 {
   "name": "dsh-aurabot-qq",
-  "version": "1.1.28-capability-restore.2",
+  "version": "1.1.28-pre-v2-authority.1",
   "description": "Aurabot：住在 QQ 里的 AI 伙伴「大肥鱼」—— DeepSeek Harness 插件（经 SnowLuma / OneBot v11 接 QQ）",
   "license": "MIT",
   "private": true,
@@ -13,7 +13,9 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "test": "node --test test/test-*.mjs"
+    "test": "node --test test/test-*.mjs",
+    "test:unit": "node scripts/run-unit-tests.mjs",
+    "test:dsh-integration": "node --test test/test-compaction-e2e-dsh.mjs"
   },
   "dsh": {
     "bundle": {
@@ -58,5 +60,5 @@
   "engines": {
     "node": ">=22.13.0"
   },
-  "buildId": "aurabot-implemented-capability-restore-001-r2+r3-compaction2"
+  "buildId": "aurabot-pre-v2-authority-001"
 }

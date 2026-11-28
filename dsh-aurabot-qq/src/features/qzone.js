@@ -254,7 +254,14 @@ export function createQzone({ getConfig, onebot, hub, log, onDiary, pickImage, s
     }
     const now = new Date()
     const nowMin = now.getHours() * 60 + now.getMinutes()
-    const due = s.plan.times.find((m) => m <= nowMin && !s.plan.done.includes(m))
+    const dueSlots = s.plan.times.filter((m) => m <= nowMin && !s.plan.done.includes(m))
+    if (dueSlots.length > 1) {
+      const skipped = dueSlots.slice(0, -1)
+      s.plan.done.push(...skipped)
+      save(s)
+      log.info(`跳过 ${skipped.length} 个过期日记槽，仅执行最近到期槽，避免集中补跑`)
+    }
+    const due = dueSlots.at(-1)
     if (due === undefined || (s.plan.retryAt || 0) > Date.now()) return
     log.info('到点了，写一篇空间日记')
     const result = await writeDiary({ slotKey: due })

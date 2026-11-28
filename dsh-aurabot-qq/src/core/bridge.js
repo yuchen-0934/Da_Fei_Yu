@@ -9,6 +9,7 @@
 
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { defineTool } from '../tools/tools.js'
+import { DELIVERY_STATUS } from '../onebot/client.js'
 
 export const MESSAGE_TYPES = {
   OWNER_REPLY: 'owner_reply',             // 响应主人触发的回复，豁免全局行为闸门冷却与静默
@@ -19,6 +20,14 @@ export const MESSAGE_TYPES = {
 }
 
 const RING = 300
+
+function receiptOutcome(receipt) {
+  const status = receipt?.deliveryStatus ?? receipt?.delivery_status ?? receipt?.delivery
+  if (status === DELIVERY_STATUS.UNKNOWN) return DELIVERY_STATUS.UNKNOWN
+  if (receipt?.ok === true && (!status || status === DELIVERY_STATUS.DELIVERED)) return DELIVERY_STATUS.DELIVERED
+  if (receipt?.ok === false || receipt instanceof Error) return DELIVERY_STATUS.FAILED
+  return DELIVERY_STATUS.FAILED
+}
 
 export function createBridge({ ctx, getConfig, setConfig, hub, mods, log, version, apiVersion, overview, behaviorGate = null, behaviorContext = null }) {
   const events = [] // 最近发生的事（收到的消息、她发出去的话、模块发的事件），别的程序轮询用
@@ -64,6 +73,14 @@ export function createBridge({ ctx, getConfig, setConfig, hub, mods, log, versio
       if (!String(text || '').trim()) return { ok: false, message: '要说点什么' }
 
       const normType = Object.values(MESSAGE_TYPES).includes(type) ? type : MESSAGE_TYPES.PROACTIVE_MESSAGE
+      const cfg = getConfig()
+      if (!cfg.enabled) {
+        return { ok: false, stage: 'disabled', deliveryStatus: 'disabled', delivered: false, type: normType, message: '总开关关着，没真发' }
+      }
+      if (cfg.dryRun) {
+        log.info?.(`[Bridge] dryRun：${t} ${String(text)}`)
+        return { ok: true, stage: 'dry_run', deliveryStatus: 'dry_run', delivered: false, type: normType, message: '试运行，只进了日志' }
+      }
 
       // Tier 2 行为决策闸门 (Behavior Gate)
       let reservationId = null
@@ -92,23 +109,39 @@ export function createBridge({ ctx, getConfig, setConfig, hub, mods, log, versio
       }
 
       try {
-        await hub.deliver(t, String(text))
+        const receipt = await hub.deliver(t, String(text))
+        const outcome = receiptOutcome(receipt)
+        if (outcome === DELIVERY_STATUS.UNKNOWN) {
+          if (behaviorGate && reservationId) {
+            behaviorGate.commitAct({ reservationId, source: 'bridge', success: true, text: String(text) })
+          }
+          log.warn?.(`[Bridge] 投递结果未知，保留对账: ${t}`)
+          return { ok: false, stage: 'delivery_unknown', deliveryStatus: DELIVERY_STATUS.UNKNOWN, delivered: false, type: normType, message: '投递结果未知，不会自动重发' }
+        }
+        if (outcome !== DELIVERY_STATUS.DELIVERED) {
+          if (behaviorGate && reservationId) {
+            behaviorGate.commitAct({ reservationId, source: 'bridge', success: false, text: String(text) })
+          }
+          return { ok: false, stage: 'delivery_failed', deliveryStatus: DELIVERY_STATUS.FAILED, delivered: false, type: normType, message: '未取得真实成功回执' }
+        }
         if (behaviorGate && reservationId) {
           behaviorGate.commitAct({ reservationId, source: 'bridge', success: true, text: String(text) })
         }
-        const cfg = getConfig()
-        return {
-          ok: true,
-          stage: 'delivered',
-          type: normType,
-          message: !cfg.enabled ? '总开关关着，没真发' : cfg.dryRun ? '试运行，只进了日志' : '发出去了',
-        }
+        return { ok: true, stage: 'delivered', deliveryStatus: DELIVERY_STATUS.DELIVERED, delivered: true, type: normType, message: '发出去了' }
       } catch (err) {
+        const outcome = receiptOutcome(err)
+        if (outcome === DELIVERY_STATUS.UNKNOWN) {
+          if (behaviorGate && reservationId) {
+            behaviorGate.commitAct({ reservationId, source: 'bridge', success: true, error: err.message })
+          }
+          log.warn?.(`[Bridge] 投递结果未知，保留对账: ${err.message}`)
+          return { ok: false, stage: 'delivery_unknown', deliveryStatus: DELIVERY_STATUS.UNKNOWN, delivered: false, type: normType, message: '投递结果未知，不会自动重发' }
+        }
         if (behaviorGate && reservationId) {
           behaviorGate.commitAct({ reservationId, source: 'bridge', success: false, error: err.message })
         }
         log.warn?.(`[Bridge] 投递失败: ${err.message}`)
-        return { ok: false, stage: 'delivery_error', message: `投递失败: ${err.message}` }
+        return { ok: false, stage: 'delivery_error', deliveryStatus: DELIVERY_STATUS.FAILED, delivered: false, type: normType, message: `投递失败: ${err.message}` }
       }
     },
     /** 让她自己想一想再说（走她的人格和记忆）。to 填了就把她的回答发过去。 */

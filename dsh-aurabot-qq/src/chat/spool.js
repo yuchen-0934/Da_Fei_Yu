@@ -2,8 +2,8 @@
 // AURABOT-INBOUND-CONTINUITY-002
 // 约束：纯 Node.js 原生文件持久化，原子写，JSONL 容错解析，状态严格单向流转
 
-import { readFileSync, appendFileSync, writeFileSync, renameSync, existsSync, mkdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFileSync, writeFileSync, renameSync, existsSync, openSync, fsyncSync, closeSync, fstatSync, readSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { dataDir, ensureDir } from '../core/store.js'
 
 export const SPOOL_STATUS = {
@@ -11,7 +11,38 @@ export const SPOOL_STATUS = {
   DISPATCHED: 'dispatched',
   COMPLETED: 'completed',
   FAILED: 'failed',
+  DELIVERY_UNKNOWN: 'delivery_unknown',
 }
+
+export const DELIVERY_STATUS = Object.freeze({
+  DELIVERED: 'delivered',
+  FAILED: 'failed',
+  UNKNOWN: 'unknown',
+})
+
+const deliveryStatusFor = (status) => status === SPOOL_STATUS.COMPLETED
+  ? DELIVERY_STATUS.DELIVERED
+  : status === SPOOL_STATUS.FAILED
+    ? DELIVERY_STATUS.FAILED
+    : status === SPOOL_STATUS.DELIVERY_UNKNOWN
+      ? DELIVERY_STATUS.UNKNOWN
+      : undefined
+
+// completed = 已收到真实成功回执；failed = 确定未提交；delivery_unknown = 可能已提交。
+// 三者都是终态：迟到的 dispatched/pending/failed/completed 记录不得反向覆盖。
+export const TERMINAL_SPOOL_STATUSES = new Set([
+  SPOOL_STATUS.COMPLETED,
+  SPOOL_STATUS.FAILED,
+  SPOOL_STATUS.DELIVERY_UNKNOWN,
+])
+
+const SPOOL_STATUS_RANK = Object.freeze({
+  [SPOOL_STATUS.PENDING]: 0,
+  [SPOOL_STATUS.DISPATCHED]: 1,
+  [SPOOL_STATUS.COMPLETED]: 2,
+  [SPOOL_STATUS.FAILED]: 2,
+  [SPOOL_STATUS.DELIVERY_UNKNOWN]: 2,
+})
 
 /**
  * 稳定生成消息幂等 Key：chat_type:conversation_id:message_id
@@ -158,7 +189,10 @@ export class InboundSpoolManager {
       const text = readFileSync(this.filePath, 'utf8')
       const lines = text.split('\n')
       let recoveredCount = 0
-      for (const line of lines) {
+      let ignoredTerminalRegressions = 0
+      let ignoredStatusRegressions = 0
+      this.entries.clear()
+      for (const [lineIndex, line] of lines.entries()) {
         const trimmed = line.trim()
         if (!trimmed) continue
         try {
@@ -166,23 +200,56 @@ export class InboundSpoolManager {
           if (!item.key) {
             item.key = makeDedupKey(item)
           }
-          // 状态推进更新：后面的记录覆盖前面的状态
+          if (typeof item.key !== 'string' || !item.key) throw new Error('Spool 记录缺少 key')
+          if (!Object.hasOwn(SPOOL_STATUS_RANK, item.status)) throw new Error(`Spool 记录状态无效: ${String(item.status)}`)
+          // 状态严格单向推进：pending → dispatched → 任一终态；终态一旦出现即冻结。
           const prev = this.entries.get(item.key)
+          if (prev && TERMINAL_SPOOL_STATUSES.has(prev.status)) {
+            ignoredTerminalRegressions++
+            continue
+          }
+          if (prev && SPOOL_STATUS_RANK[item.status] < SPOOL_STATUS_RANK[prev.status]) {
+            ignoredStatusRegressions++
+            continue
+          }
           if (prev) {
             Object.assign(prev, item)
           } else {
             this.entries.set(item.key, item)
           }
-          if (item.status === SPOOL_STATUS.COMPLETED) {
+          const current = this.entries.get(item.key)
+          const deliveryStatus = deliveryStatusFor(current.status)
+          if (deliveryStatus) current.delivery_status = deliveryStatus
+          else delete current.delivery_status
+          if (current.status === SPOOL_STATUS.COMPLETED) {
             this.dedup.add(item.key)
           }
           recoveredCount++
         } catch (e) {
-          // 尾行不完整或损坏，安全跳过
-          this.log.warn(`[InboundSpool] 忽略不完整行: ${trimmed.slice(0, 50)} (${e.message})`)
+          // 尾行不完整或损坏，安全跳过；日志不打印原始行，避免泄露聊天内容。
+          this.log.warn(`[InboundSpool] 忽略不完整行 #${lineIndex + 1}: ${e.message}`)
         }
       }
-      this.log.info?.(`[InboundSpool] 已加载 ${recoveredCount} 条 Spool 记录，当前索引数: ${this.entries.size}`)
+
+      // dispatched 只代表“已交给 DSH”，不是投递成功回执。进程重启后无法证明它是否完成，
+      // 因而显式收敛为 delivery_unknown：保留现场、禁止自动重放，也不加入完成去重表。
+      let reconciledDispatched = 0
+      for (const entry of this.entries.values()) {
+        if (entry.status !== SPOOL_STATUS.DISPATCHED) continue
+        entry.status = SPOOL_STATUS.DELIVERY_UNKNOWN
+        entry.delivery_status = DELIVERY_STATUS.UNKNOWN
+        entry.reason = 'STARTUP_DISPATCHED_UNCONFIRMED'
+        entry.updated_at = Date.now()
+        this._enqueueWrite({
+          key: entry.key,
+          status: entry.status,
+          delivery_status: entry.delivery_status,
+          reason: entry.reason,
+          updated_at: entry.updated_at,
+        }).catch((error) => this.log.error(`[InboundSpool] dispatched 对账记录落盘失败 ${entry.key}: ${error.message}`))
+        reconciledDispatched++
+      }
+      this.log.info?.(`[InboundSpool] 已加载 ${recoveredCount} 条 Spool 记录，当前索引数: ${this.entries.size}，dispatched 对账为未知: ${reconciledDispatched}，忽略终态回退: ${ignoredTerminalRegressions}，忽略状态回退: ${ignoredStatusRegressions}`)
     } catch (error) {
       this.log.error(`[InboundSpool] 加载 Spool 文件出错: ${error.message}`)
     }
@@ -227,7 +294,13 @@ export class InboundSpoolManager {
     }
 
     this.entries.set(key, entry)
-    await this._enqueueWrite(entry)
+    try {
+      await this._enqueueWrite(entry)
+    } catch (error) {
+      // 未落盘就不能留在内存索引里假装已持久化，否则重复事件会被错误吞掉。
+      if (this.entries.get(key) === entry) this.entries.delete(key)
+      throw error
+    }
     return entry
   }
 
@@ -236,41 +309,66 @@ export class InboundSpoolManager {
    * @param {string} key
    */
   async markDispatched(key) {
-    const entry = this.entries.get(key)
-    if (!entry) return
-    if (entry.status === SPOOL_STATUS.COMPLETED) return // 已完成的不回退
-    entry.status = SPOOL_STATUS.DISPATCHED
-    entry.updated_at = Date.now()
-    await this._enqueueWrite({ key, status: SPOOL_STATUS.DISPATCHED, updated_at: entry.updated_at })
+    return this._transition(key, SPOOL_STATUS.DISPATCHED)
   }
 
   /**
-   * 状态迁移：-> completed 并登记至 dedup 表
+   * 状态迁移：-> completed 并登记至 dedup 表。
+   * 只有 Spool 终态记录真实落盘后才登记完成去重，避免去重表与 Spool 相互覆盖。
    * @param {string} key
    */
   async markCompleted(key) {
-    const entry = this.entries.get(key)
-    if (entry) {
-      entry.status = SPOOL_STATUS.COMPLETED
-      entry.updated_at = Date.now()
-    }
-    this.dedup.add(key)
-    await this._enqueueWrite({ key, status: SPOOL_STATUS.COMPLETED, updated_at: Date.now() })
+    const changed = await this._transition(key, SPOOL_STATUS.COMPLETED)
+    if (changed) this.dedup.add(key)
+    return changed
   }
 
   /**
-   * 状态迁移：-> failed
+   * 状态迁移：-> failed（确定未提交，永不登记完成去重；同 key 再次入站不自动重放）
    * @param {string} key
    * @param {string} reason
    */
   async markFailed(key, reason) {
+    return this._transition(key, SPOOL_STATUS.FAILED, String(reason || ''))
+  }
+
+  /**
+   * 状态迁移：-> delivery_unknown（可能已提交，禁止自动重发）。
+   * @param {string} key
+   * @param {string} reason
+   */
+  async markDeliveryUnknown(key, reason) {
+    return this._transition(key, SPOOL_STATUS.DELIVERY_UNKNOWN, String(reason || 'DELIVERY_UNKNOWN'))
+  }
+
+  async _transition(key, status, reason = '') {
     const entry = this.entries.get(key)
-    if (entry) {
-      entry.status = SPOOL_STATUS.FAILED
-      entry.reason = String(reason || '')
-      entry.updated_at = Date.now()
+    if (!entry || TERMINAL_SPOOL_STATUSES.has(entry.status)) return false
+    if (entry.status === status) return false
+
+    const previous = {
+      status: entry.status,
+      delivery_status: entry.delivery_status,
+      reason: entry.reason,
+      updated_at: entry.updated_at,
     }
-    await this._enqueueWrite({ key, status: SPOOL_STATUS.FAILED, reason: String(reason || ''), updated_at: Date.now() })
+    const updatedAt = Date.now()
+    entry.status = status
+    entry.delivery_status = deliveryStatusFor(status)
+    entry.updated_at = updatedAt
+    if (status === SPOOL_STATUS.FAILED || status === SPOOL_STATUS.DELIVERY_UNKNOWN) entry.reason = reason
+    else delete entry.reason
+
+    const record = { key, status, delivery_status: deliveryStatusFor(status), updated_at: updatedAt }
+    if (status === SPOOL_STATUS.FAILED || status === SPOOL_STATUS.DELIVERY_UNKNOWN) record.reason = reason
+    try {
+      await this._enqueueWrite(record)
+      return true
+    } catch (error) {
+      // 持久化失败时回退内存状态；不得在重启后丢失“尚未可靠结算”的事实。
+      if (this.entries.get(key) === entry && entry.status === status && entry.updated_at === updatedAt) Object.assign(entry, previous)
+      throw error
+    }
   }
 
   /**
@@ -282,63 +380,95 @@ export class InboundSpoolManager {
     const now = Date.now()
     const out = []
     for (const entry of this.entries.values()) {
-      if (entry.status === SPOOL_STATUS.PENDING) {
-        if (now - entry.time <= freshnessWindowMs) {
-          out.push(entry)
-        } else {
-          // 超过新鲜度窗口，标记为失效完成或不予重放
-          this.log.info?.(`[InboundSpool] pending 消息超新鲜度窗口 (${Math.round((now - entry.time) / 60000)}m)，放弃重放: ${entry.key}`)
-          entry.status = SPOOL_STATUS.COMPLETED
-          this.dedup.add(entry.key)
-        }
+      if (entry.status !== SPOOL_STATUS.PENDING) continue
+      if (now - entry.time <= freshnessWindowMs) {
+        out.push(entry)
+      } else {
+        // 过期只代表“放弃自动重放”，不能冒充成功送达，也不能加入完成去重表。
+        this.log.info?.(`[InboundSpool] pending 消息超新鲜度窗口 (${Math.round((now - entry.time) / 60000)}m)，标记为未提交: ${entry.key}`)
+        this.markFailed(entry.key, 'STALE_EXPIRED').catch((error) => {
+          this.log.error(`[InboundSpool] 过期 pending 状态落盘失败 ${entry.key}: ${error.message}`)
+        })
       }
     }
     return out.sort((a, b) => a.time - b.time)
   }
 
+  /** 启动对账后保留的未知送达现场，供人工检查；绝不进入自动重放。 */
+  getDeliveryUnknownEntries() {
+    return [...this.entries.values()]
+      .filter((entry) => entry.status === SPOOL_STATUS.DELIVERY_UNKNOWN)
+      .sort((a, b) => a.time - b.time)
+  }
+
   /**
-   * 压缩截断 Spool 文件：保留未消费及最近 100 条已完成记录，原子替换
+   * 压缩截断 Spool 文件：未知/待处理条目全部保留，最近 100 条已完成或确定失败记录保留。
+   * delivery_unknown 不因年龄或压缩而删除。
    */
   async compact() {
-    await this._writeQueue
-    this._writeQueue = this._writeQueue.then(async () => {
+    const operation = this._writeQueue.then(async () => {
       try {
         ensureDir(dirname(this.filePath))
         const tmp = `${this.filePath}.compact-${process.pid}-${Date.now()}`
-        const pendingList = []
-        const completedList = []
+        const retained = []
+        const settled = []
         for (const item of this.entries.values()) {
-          if (item.status === SPOOL_STATUS.PENDING || item.status === SPOOL_STATUS.DISPATCHED) {
-            pendingList.push(item)
+          if (item.status === SPOOL_STATUS.PENDING
+            || item.status === SPOOL_STATUS.DISPATCHED
+            || item.status === SPOOL_STATUS.DELIVERY_UNKNOWN) {
+            retained.push(item)
           } else {
-            completedList.push(item)
+            settled.push(item)
           }
         }
-        // completed 保留最近 100 条
-        completedList.sort((a, b) => a.updated_at - b.updated_at)
-        const keepCompleted = completedList.slice(-100)
-        const allKeep = [...keepCompleted, ...pendingList].sort((a, b) => a.time - b.time)
+        settled.sort((a, b) => (a.updated_at || 0) - (b.updated_at || 0))
+        retained.push(...settled.slice(-100))
+        retained.sort((a, b) => (a.time || 0) - (b.time || 0))
 
-        const content = allKeep.map((x) => JSON.stringify(x)).join('\n') + (allKeep.length ? '\n' : '')
-        writeFileSync(tmp, content, 'utf8')
+        const content = retained.map((x) => JSON.stringify(x)).join('\n') + (retained.length ? '\n' : '')
+        let fd
+        try {
+          fd = openSync(tmp, 'wx', 0o600)
+          writeFileSync(fd, content, 'utf8')
+          fsyncSync(fd)
+        } finally {
+          if (fd !== undefined) closeSync(fd)
+        }
         renameSync(tmp, this.filePath)
-        this.log.info?.(`[InboundSpool] 压缩完成，保留条数: ${allKeep.length}`)
+        this.log.info?.(`[InboundSpool] 压缩完成，保留条数: ${retained.length}，未知送达: ${retained.filter((x) => x.status === SPOOL_STATUS.DELIVERY_UNKNOWN).length}`)
       } catch (e) {
         this.log.error(`[InboundSpool] 压缩失败: ${e.message}`)
+        throw e
       }
     })
-    return this._writeQueue
+    this._writeQueue = operation.catch(() => {})
+    return operation
   }
 
   _enqueueWrite(item) {
-    this._writeQueue = this._writeQueue.then(async () => {
+    const operation = this._writeQueue.then(async () => {
+      let fd
       try {
         ensureDir(dirname(this.filePath))
-        appendFileSync(this.filePath, JSON.stringify(item) + '\n', 'utf8')
+        fd = openSync(this.filePath, 'a+', 0o600)
+        const size = fstatSync(fd).size
+        let separator = ''
+        if (size > 0) {
+          const last = Buffer.allocUnsafe(1)
+          readSync(fd, last, 0, 1, size - 1)
+          if (last[0] !== 0x0a) separator = '\n'
+        }
+        writeFileSync(fd, separator + JSON.stringify(item) + '\n', 'utf8')
+        fsyncSync(fd)
       } catch (error) {
         this.log.error(`[InboundSpool] 追加写入失败: ${error.message}`)
+        throw error
+      } finally {
+        if (fd !== undefined) closeSync(fd)
       }
     })
-    return this._writeQueue
+    // 单次写失败可被调用方看见，但不能毒化后续串行写队列。
+    this._writeQueue = operation.catch(() => {})
+    return operation
   }
 }

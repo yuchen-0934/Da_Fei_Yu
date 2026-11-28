@@ -6,12 +6,14 @@
 
 ---
 
-## Authoritative Baseline (`aurabot-authority-backup-2026-11-28`)
+## Authoritative Baseline (`aurabot-pre-v2-authority-2026-11-28`)
 
 | Component | Path in Repo | Authoritative Commit | Tag / Version |
 | :--- | :--- | :--- | :--- |
-| **QQ Plugin (`dsh-aurabot-qq`)** | `dsh-aurabot-qq/` | `64fb7c23a7ad9b4c3f166333a3b2d104bef18834` | `aurabot-qq-capability-restore-authority-2026-11-28` / `1.1.28-capability-restore.2` |
-| **Memory Core (`memory-core-r3`)** | `memory-core-r3/` | `74359b052a24f359c5d8833b859c960cfa559b9a` | `aurabot-core-authority-2026-11-27` / `0.1.0` |
+| **QQ Plugin (`dsh-aurabot-qq`)** | `dsh-aurabot-qq/` | `5f318e1ac06abb2eb0e1b9075beb5966948f314c` | `aurabot-plugin-pre-v2-authority-2026-11-28-r1` / `1.1.28-pre-v2-authority.1` |
+| **Memory Core (`memory-core-r3`)** | `memory-core-r3/` | `896bc457627a51b3d8e3e7d2fe5e08b9f962bd42` | `aurabot-core-pre-v2-authority-2026-11-28` / `0.1.0` |
+
+Pre-V2 is the formal development and production baseline. Heybox, Pet, Group Admin, old Purpose, QZone Social, and Tieba Reader are retired; Diary/QZone publishing, SpeakUp/Companion, BehaviorGate/BehaviorContext, Identity Assembly, Memory Core Adapter, QQ access control, and generic user modules remain. Production verdict: `PASS_WITH_BACKLOG`.
 
 ---
 
