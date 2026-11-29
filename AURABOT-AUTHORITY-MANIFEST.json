@@ -20,8 +20,8 @@
     "final": "PASS_WITH_BACKLOG",
     "config": "CONFIG_MIGRATION_VERIFIED",
     "acceptance": "PRODUCTION_ACCEPTANCE_PASS",
-    "github": "GITHUB_BACKUP_PENDING",
-    "v1Lifecycle": "V1_LIFECYCLE_CLOSE_PENDING",
+    "github": "GITHUB_BACKUP_VERIFIED",
+    "v1Lifecycle": "V1_LIFECYCLE_CLOSED",
     "v2": "NOT_STARTED"
   },
   "canonical": {
@@ -1060,7 +1060,7 @@
       "configMigration": "CONFIG_MIGRATION_VERIFIED",
       "restartRecovery": "RESTART_PERSISTENCE_VERIFIED",
       "rollbackEntry": "ROLLBACK_ENTRY_VERIFIED",
-      "githubBackup": "GITHUB_BACKUP_PENDING"
+      "githubBackup": "GITHUB_BACKUP_VERIFIED"
     },
     "baseline": {
       "qqPlugin": {
@@ -1153,14 +1153,22 @@
       "backup": "Reports/V1-R1-PRODUCTION-BACKUP-001-REPORT.md",
       "migration": "Reports/V1-R1-CONFIG-MIGRATION-001-REPORT.md",
       "acceptance": "Reports/V1-R1-PRODUCTION-ACCEPTANCE-001-REPORT.md",
+      "github": "Reports/V1-R1-GITHUB-BACKUP-001-REPORT.md",
       "evidence": "Manifests/v1-r1-production-2026-11-29/evidence/"
     }
   },
   "v1Lifecycle": {
     "taskId": "V1-LIFECYCLE-CLOSE-001",
-    "status": "V1_LIFECYCLE_CLOSE_PENDING",
+    "status": "V1_LIFECYCLE_CLOSED",
     "productionBaseline": "AURABOT-V1-R1-PRODUCTION-2026-11-29",
     "mainStability": "V1-R1 main and formal tags remain immutable",
-    "next": "Verify ordinary Monorepo push by independent remote clone, then close V1 and start V2-ENTRY-001 on dev."
+    "githubBackup": {
+      "repository": "https://github.com/yuchen-0934/Da_Fei_Yu.git",
+      "branch": "main",
+      "verifiedCommit": "64363145aef6f8dec1338fbfbae2504caf0dcb70",
+      "independentCloneVerified": true,
+      "status": "GITHUB_BACKUP_VERIFIED"
+    },
+    "next": "Start V2-ENTRY-001 on dev; do not modify V1-R1 main or formal release tags."
   }
 }
