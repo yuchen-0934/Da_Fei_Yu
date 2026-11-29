@@ -77,6 +77,18 @@
     "stackSupervisorState": "Disabled",
     "productionChanged": false
   },
+  "githubBackup": {
+    "repository": "https://github.com/yuchen-0934/Da_Fei_Yu.git",
+    "branch": "main",
+    "commit": "00af209c0db56566848c994672ad2f68ffd1e340",
+    "rootTree": "6e79b622b115115c1e35de5099f36d8766298233",
+    "pluginSubtreeTree": "02b9d69e7d6272fb183b028200b18275d85e44a7",
+    "coreSubtreeTree": "2deee000e2813cdfea981faba6e8364215614bb1",
+    "independentClone": "D:/DaFeiYu/Backups/V2-ENTRY-001-20261129/remote-clone",
+    "gitFsck": "PASS",
+    "artifactHashChecks": "4/4 MATCH",
+    "status": "GITHUB_BACKUP_VERIFIED"
+  },
   "backlog": [
     "P2-BILI-FILTER-SHAPE: existing V1 anonymous Bilibili refresh may log a filter-shape error; V2 adapter rejects non-array comment payloads safely."
   ]

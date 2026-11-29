@@ -70,7 +70,11 @@ V2 首期边界已在隔离环境实现、测试并提交到 Plugin `dev`，没�
 - Plugin `dev` 提交：`1ff9ccad083a85d295db46d0b7fd076346f483a9`
 - Plugin Tree：`02b9d69e7d6272fb183b028200b18275d85e44a7`
 - 提交后 Plugin 工作树干净。
-- 报告、证据与 V2 文档将同步到私有 Monorepo；不推送 Plugin `main`，不移动正式 Tag。
+- 报告、证据与 V2 文档已同步到私有 Monorepo；不推送 Plugin `main`，不移动正式 Tag。
+- Monorepo `main`：`00af209c0db56566848c994672ad2f68ffd1e340`
+- Monorepo Tree：`6e79b622b115115c1e35de5099f36d8766298233`
+- 独立 GitHub Clone HEAD 与本地一致；Plugin 子树 Tree 为 `02b9d69e7d6272fb183b028200b18275d85e44a7`，Core 子树 Tree 为 `2deee000e2813cdfea981faba6e8364215614bb1`。
+- `git fsck --full` PASS，报告/证据/Manifest 哈希 `4/4 MATCH`，状态 `GITHUB_BACKUP_VERIFIED`。
 
 ## 7. 待办与放行条件
 
