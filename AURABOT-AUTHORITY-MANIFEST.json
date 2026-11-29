@@ -1,17 +1,17 @@
 {
   "schema": "aurabot.authority-manifest.v2",
-  "task": "V1-R1-PRODUCTION-DEPLOY-001",
-  "authorityVersion": "AURABOT-V1-R1-PRODUCTION-2026-11-29",
-  "establishedAt": "2026-11-29T12:00:00.000Z",
-  "provenanceStatus": "V1_R1_PRODUCTION_AUTHORITY_ESTABLISHED",
+  "task": "V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001",
+  "authorityVersion": "AURABOT-V1-R1-FINAL-2026-11-29",
+  "establishedAt": "2026-11-29T16:40:45.379Z",
+  "provenanceStatus": "V1_FINALIZED",
   "releaseReady": true,
   "verdict": "PASS_WITH_BACKLOG",
   "statuses": {
-    "authority": "PRODUCTION_AUTHORITY_ESTABLISHED",
+    "authority": "V1_SOURCE_AUTHORITY_ESTABLISHED",
     "git": "V1_R1_TAGGED",
     "bundleRestore": "BUNDLE_RESTORE_VERIFIED",
     "retirement": "SIX_COMPONENTS_RETIRED",
-    "deployment": "V1_R1_PRODUCTION_DEPLOYED",
+    "deployment": "V1_PRODUCTION_OPERATIONAL",
     "profiles": "DUAL_PROFILE_VERIFIED",
     "core": "CORE_HEALTHY",
     "qq": "QQ_SINGLE_CONNECTION_VERIFIED",
@@ -19,37 +19,49 @@
     "restart": "RESTART_PERSISTENCE_VERIFIED",
     "final": "PASS_WITH_BACKLOG",
     "config": "CONFIG_MIGRATION_VERIFIED",
-    "acceptance": "PRODUCTION_ACCEPTANCE_PASS",
+    "acceptance": "PRODUCTION_ACCEPTANCE_PASS_WITH_BACKLOG",
     "github": "GITHUB_BACKUP_VERIFIED",
     "v1Lifecycle": "V1_LIFECYCLE_CLOSED",
     "v2": "V2_DEVELOPMENT_ROLLED_BACK",
-    "finalDelivery": "V1_RECOVERY_IN_PROGRESS"
+    "finalDelivery": "V1_FINALIZED",
+    "v1Finalized": "V1_FINALIZED",
+    "v1ProductionOperational": "V1_PRODUCTION_OPERATIONAL",
+    "v1SourceAuthorityEstablished": "V1_SOURCE_AUTHORITY_ESTABLISHED",
+    "v1IndependentReviewPass": "V1_INDEPENDENT_REVIEW_PASS",
+    "v1GithubBackupVerified": "V1_GITHUB_BACKUP_VERIFIED",
+    "v2DevelopmentRolledBack": "V2_DEVELOPMENT_ROLLED_BACK",
+    "v2HistoryArchived": "V2_HISTORY_ARCHIVED",
+    "v2NotDeployed": "V2_NOT_DEPLOYED",
+    "v1OnlyActiveVersion": "V1_ONLY_ACTIVE_VERSION",
+    "projectDevelopmentPaused": "PROJECT_DEVELOPMENT_PAUSED",
+    "noFurtherVersionDevelopment": "NO_FURTHER_VERSION_DEVELOPMENT",
+    "workspaceCleanup": "WORKSPACE_CLEAN"
   },
   "canonical": {
     "memoryCore": {
       "repository": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/memory-core-r3",
       "branch": "dev",
-      "commit": "896bc457627a51b3d8e3e7d2fe5e08b9f962bd42",
-      "tree": "f021b303f165e8c49a2bb2f4a432d399715a1234",
-      "tag": "aurabot-core-pre-v2-authority-2026-11-28",
-      "bundlePath": "D:/DaFeiYu/Backups/AURABOT-PRE-V2-AUTHORITY-001-20261128/bundles/memory-core-r3-pre-v2-authority-20261128.bundle",
-      "bundleSha256": "0a063bb9872155bd37bd568a5b56bece8ecb99ed4f93e1f64b75b216f9a539fd",
-      "testResult": "289 PASS, 0 FAIL, 0 SKIP",
+      "commit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+      "tree": "2deee000e2813cdfea981faba6e8364215614bb1",
+      "tag": "aurabot-core-v1-final-2026-11-29",
+      "bundlePath": "D:\\DaFeiYu-Archive\\V1-FINALIZATION-001\\bundles\\memory-core-r3-v1-finalization-2026-11-29.bundle",
+      "bundleSha256": "46624d7426687f6a2751a3c31ec40182e14821528d7a33d4014836bb2e1a6786",
+      "testResult": "302 PASS, 0 FAIL, 0 SKIP",
       "bundleRestore": "PASS",
       "gitFsck": "PASS"
     },
     "qqPlugin": {
       "repository": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/dsh-aurabot-qq",
       "branch": "dev",
-      "commit": "5f318e1ac06abb2eb0e1b9075beb5966948f314c",
-      "tree": "c8731d675463aa727d10c4ede1a65c8ccf10ddf0",
-      "tag": "aurabot-plugin-pre-v2-authority-2026-11-28-r1",
+      "commit": "fee243965d75cd40efe1d61e013ee22ede29aad8",
+      "tree": "0b3f1e6a7f1562b8bd33b005ec3713a955444fad",
+      "tag": "aurabot-plugin-v1-final-2026-11-29-r1",
       "protectedIntermediateTag": "aurabot-plugin-pre-v2-authority-2026-11-28",
       "version": "1.1.28-pre-v2-authority.1",
       "buildId": "aurabot-pre-v2-authority-001",
-      "bundlePath": "D:/DaFeiYu/Backups/AURABOT-PRE-V2-AUTHORITY-001-20261128/bundles/dsh-aurabot-qq-pre-v2-authority-20261128-r1.bundle",
-      "bundleSha256": "7cebe337d1b7f993dda2020899eb982ec94edece7a3e05d492d4bf8427370d3e",
-      "testResult": "209 synthetic + 21 external preflight + 12 DSH integration PASS",
+      "bundlePath": "D:\\DaFeiYu-Archive\\V1-FINALIZATION-001\\bundles\\dsh-aurabot-qq-v1-finalization-2026-11-29.bundle",
+      "bundleSha256": "c3848a088ea1e1fdbe2bb63dd2e47c4628e3088a69fc80a849c005b08ea73724",
+      "testResult": "268 unit + 13 DSH integration + 21 external preflight PASS",
       "bundleRestore": "PASS",
       "gitFsck": "PASS"
     }
@@ -1170,11 +1182,11 @@
       "independentCloneVerified": true,
       "status": "GITHUB_BACKUP_VERIFIED"
     },
-    "next": "V2 development is rolled back; V1-R1 recovery and finalization are in progress."
+    "next": "V1-R1 is the only active baseline; project development is paused and no further version development is authorized."
   },
   "v2Development": {
     "taskId": "V2-FORMAL-ENTRY-001 / V2-ENTRY-001",
-    "status": "V2_DEVELOPMENT_STARTED",
+    "status": "V2_DEVELOPMENT_ROLLED_BACK",
     "scope": "Plugin dev only; no production deployment and no formal V2 tag",
     "plugin": {
       "branch": "dev",
@@ -1208,7 +1220,9 @@
       "productionChanged": false
     },
     "report": "Reports/V2-ENTRY-001-REPORT.md",
-    "evidence": "Reports/V2-ENTRY-001-EVIDENCE.json"
+    "evidence": "Reports/V2-ENTRY-001-EVIDENCE.json",
+    "active": false,
+    "historical": true
   },
   "v2Rollback": {
     "taskId": "V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001 / Phase A",
@@ -1259,6 +1273,327 @@
       "stackSupervisor": "Disabled"
     },
     "productionChanged": false,
-    "releaseCondition": "Owner-authorized Core recovery followed by full read-only production acceptance"
+    "releaseCondition": "Owner-authorized Core recovery followed by full read-only production acceptance",
+    "historical": true,
+    "resolution": {
+      "status": "RECOVERED_AND_FINALIZED",
+      "evidence": "Backups/V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001-20261129/evidence/PRODUCTION-ACCEPTANCE.json",
+      "checkedAt": "2026-11-29T16:40:11.192Z"
+    }
+  },
+  "v1Finalization": {
+    "taskId": "V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001",
+    "status": "V1_FINALIZED",
+    "verdict": "PASS_WITH_BACKLOG",
+    "checkedAt": "2026-11-29T16:40:11.192Z",
+    "baselines": {
+      "plugin": {
+        "commit": "fee243965d75cd40efe1d61e013ee22ede29aad8",
+        "tree": "0b3f1e6a7f1562b8bd33b005ec3713a955444fad",
+        "tag": "aurabot-plugin-v1-final-2026-11-29-r1"
+      },
+      "core": {
+        "commit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+        "tree": "2deee000e2813cdfea981faba6e8364215614bb1",
+        "tag": "aurabot-core-v1-final-2026-11-29"
+      },
+      "monorepo": {
+        "clean": true,
+        "head": "311e701beff597fef5cb439c05ea64140f173133",
+        "tree": "8c4c77f84079ced808b81036ddfc7104dc9d6731",
+        "pluginSubtree": "0b3f1e6a7f1562b8bd33b005ec3713a955444fad",
+        "coreSubtree": "2deee000e2813cdfea981faba6e8364215614bb1"
+      }
+    },
+    "releases": {
+      "ok": true,
+      "plugin": {
+        "component": "dsh-aurabot-qq",
+        "commit": "fee243965d75cd40efe1d61e013ee22ede29aad8",
+        "tree": "0b3f1e6a7f1562b8bd33b005ec3713a955444fad",
+        "release": "D:\\DaFeiYu\\Runtime\\releases\\dsh-aurabot-qq-v1-final-2026-11-29-r1",
+        "payloadFiles": 115,
+        "releaseSha256": "30537f51bdb35e9a01d5edfe7b52d1a4245f54785978ed1d20d7d39532bd65b4",
+        "status": "PASS"
+      },
+      "core": {
+        "component": "memory-core-r3",
+        "commit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+        "tree": "2deee000e2813cdfea981faba6e8364215614bb1",
+        "release": "D:\\DaFeiYu\\Runtime\\releases\\memory-core-r3-v1-r1-20261129",
+        "payloadFiles": 58,
+        "releaseSha256": "e8d647dabf818342a40f513c9f0b9c08826bcad8e908d7c52b4a4fda35426ae1",
+        "status": "PASS"
+      },
+      "v2FilesPresent": []
+    },
+    "runtime": {
+      "corePid": 4516,
+      "webPid": 24776,
+      "snowlumaPid": 29324,
+      "listeners": {
+        "3000": {
+          "count": 1,
+          "localhostOnly": true,
+          "pids": [
+            29324
+          ]
+        },
+        "3001": {
+          "count": 1,
+          "localhostOnly": true,
+          "pids": [
+            29324
+          ]
+        },
+        "5099": {
+          "count": 1,
+          "localhostOnly": true,
+          "pids": [
+            29324
+          ]
+        },
+        "7921": {
+          "count": 1,
+          "localhostOnly": true,
+          "pids": [
+            4516
+          ]
+        },
+        "43121": {
+          "count": 1,
+          "localhostOnly": true,
+          "pids": [
+            24776
+          ]
+        }
+      },
+      "configRevision": "1b19865c8f3a1a1cf7689fe6c9bbe07bd3c267a38810b9338b66e9704d590950",
+      "onebotState": "connected"
+    },
+    "coreLifecycle": {
+      "status": "PASS",
+      "evidence": "Backups/V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001-20261129/evidence/CORE-LIFECYCLE-ACCEPTANCE.json",
+      "rootFailClosed": true,
+      "taskRestartPid": 20080,
+      "abnormalRecoveryPid": 4516,
+      "idleChecks": 24
+    },
+    "acceptance": {
+      "status": "PRODUCTION_ACCEPTANCE_PASS_WITH_BACKLOG",
+      "checks": [
+        {
+          "id": "source-authority",
+          "result": "PASS"
+        },
+        {
+          "id": "manifest-authority",
+          "result": "PASS"
+        },
+        {
+          "id": "formal-release",
+          "result": "PASS"
+        },
+        {
+          "id": "production-assembly",
+          "result": "PASS"
+        },
+        {
+          "id": "config-authority",
+          "result": "PASS"
+        },
+        {
+          "id": "config-migration",
+          "result": "PASS"
+        },
+        {
+          "id": "identity-permissions",
+          "result": "PASS"
+        },
+        {
+          "id": "privacy-boundary",
+          "result": "PASS"
+        },
+        {
+          "id": "memory-integrity",
+          "result": "PASS"
+        },
+        {
+          "id": "proactive-continuity",
+          "result": "PASS"
+        },
+        {
+          "id": "onebot-runtime",
+          "result": "PASS"
+        },
+        {
+          "id": "core-lifecycle",
+          "result": "PASS"
+        },
+        {
+          "id": "backup-rollback",
+          "result": "PASS"
+        },
+        {
+          "id": "dsh-restart",
+          "result": "PASS"
+        },
+        {
+          "id": "root-failclosed",
+          "result": "PASS"
+        },
+        {
+          "id": "regression",
+          "result": "PASS"
+        },
+        {
+          "id": "v2-rollback",
+          "result": "PASS"
+        }
+      ],
+      "backlog": [
+        {
+          "id": "P2-CONFIG-DEFAULT-EXT-TRIM",
+          "severity": "P2",
+          "disposition": "ACCEPTED_NON_BLOCKING",
+          "summary": "Helper 默认值仍宽松，但所有生产 Host 调用显式 strict。"
+        },
+        {
+          "id": "P2-HOTRELOAD-SECRET-MASK-WINDOW",
+          "severity": "P2",
+          "disposition": "ACCEPTED_NON_BLOCKING",
+          "summary": "热更新新声明 Secret 的值注册存在日志掩码窗口。"
+        },
+        {
+          "id": "P2-CONTROL-TYPE-HOTRELOAD",
+          "severity": "P2",
+          "disposition": "ACCEPTED_NON_BLOCKING",
+          "summary": "同一安全类内类型变化可能保留旧面板控件。"
+        },
+        {
+          "id": "P2-SPEAKUP-LEDGER-WINDOW",
+          "severity": "P2",
+          "disposition": "ACCEPTED_NON_BLOCKING",
+          "summary": "回执到账本持久化之间仍有崩溃/写失败窗口。"
+        },
+        {
+          "id": "P2-INFLIGHT-MUTE-REVOCATION",
+          "severity": "P2",
+          "disposition": "ACCEPTED_NON_BLOCKING",
+          "summary": "在途主动消息生成期间 mute 不在最终发送前再次检查。"
+        },
+        {
+          "id": "P2-BILI-FILTER-SHAPE",
+          "severity": "P2",
+          "disposition": "ACCEPTED_NON_BLOCKING",
+          "summary": "Bilibili 匿名刷新未 await 异步 memory.list，功能降级但不影响核心链路。"
+        }
+      ],
+      "productionQqTestMessageSent": false,
+      "evidence": "Backups/V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001-20261129/evidence/PRODUCTION-ACCEPTANCE.json"
+    },
+    "independentReview": {
+      "status": "V1_INDEPENDENT_REVIEW_PASS",
+      "mode": "CODEX_PACKET_BASED_READ_ONLY",
+      "directFilesystemAccess": false,
+      "runtimeReproduced": false,
+      "initialHold": "CODEX-INDEPENDENT-REVIEW.initial-hold.md",
+      "finalReview": "Backups/V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001-20261129/evidence/CODEX-INDEPENDENT-REVIEW.md"
+    },
+    "bundles": {
+      "plugin": {
+        "path": "D:\\DaFeiYu-Archive\\V1-FINALIZATION-001\\bundles\\dsh-aurabot-qq-v1-finalization-2026-11-29.bundle",
+        "sha256": "c3848a088ea1e1fdbe2bb63dd2e47c4628e3088a69fc80a849c005b08ea73724",
+        "bytes": 1673537,
+        "refs": 31,
+        "restore": "PASS",
+        "fsck": "PASS"
+      },
+      "core": {
+        "path": "D:\\DaFeiYu-Archive\\V1-FINALIZATION-001\\bundles\\memory-core-r3-v1-finalization-2026-11-29.bundle",
+        "sha256": "46624d7426687f6a2751a3c31ec40182e14821528d7a33d4014836bb2e1a6786",
+        "bytes": 502228,
+        "refs": 17,
+        "restore": "PASS",
+        "fsck": "PASS"
+      },
+      "monorepoEvidence": "Backups/V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001-20261129/evidence/FINAL-BUNDLE-VERIFICATION.json"
+    },
+    "githubBackup": {
+      "repository": "private DaFeiYu Monorepo",
+      "branch": "main",
+      "status": "GITHUB_BACKUP_VERIFIED",
+      "forcePushUsed": false,
+      "evidence": "Backups/V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001-20261129/evidence/GITHUB-FINAL-VERIFICATION.json"
+    },
+    "report": "Reports/V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001-REPORT.md"
+  },
+  "phaseHWorkspaceCleanup": {
+    "taskId": "V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001 / Phase H",
+    "archiveRoot": "D:/DaFeiYu-Archive/V1-FINALIZATION-001",
+    "statuses": {
+      "WORKSPACE_CLEAN": "WORKSPACE_CLEAN",
+      "GIT_WORKTREES_CLEAN": "GIT_WORKTREES_CLEAN",
+      "V2_ACTIVE_FILES_REMOVED": "V2_ACTIVE_FILES_REMOVED",
+      "HISTORICAL_CODE_ARCHIVED": "HISTORICAL_CODE_ARCHIVED",
+      "HISTORICAL_REPORTS_ARCHIVED": "HISTORICAL_REPORTS_ARCHIVED",
+      "ARCHIVE_INTEGRITY_VERIFIED": "ARCHIVE_INTEGRITY_VERIFIED",
+      "PRODUCTION_UNCHANGED_BY_CLEANUP": "PRODUCTION_UNCHANGED_BY_CLEANUP",
+      "retainedItemsRegistered": true,
+      "canonicalRepositoriesClean": true
+    },
+    "archivedItems": 19,
+    "retainedItems": [
+      {
+        "path": "D:\\DaFeiYu\\scratch\\AURABOT-IMPLEMENTED-CAPABILITY-RESTORE-001\\candidate",
+        "reason": "注册 linked worktree；与 canonical 双向引用且报告明确要求保留。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Source-Code\\Memory-Core-Source",
+        "reason": "内嵌历史数据库与备份，保守原位保留。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Source-Code\\Identity-System",
+        "reason": "内嵌测试数据库，保守原位保留。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Projects\\System-Health",
+        "reason": "内嵌测试数据库，保守原位保留。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Restore-Drill",
+        "reason": "内嵌恢复数据库与配置，保守原位保留。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Runtime\\releases\\dsh-aurabot-qq-1.1.28-compaction.2",
+        "reason": ".git 指向已缺失 worktree 元数据；先修复注册或导出 Bundle。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Runtime\\Candidates\\AURABOT-DSH-OFFLINE-DIST-CLOSURE-001-R3-FIX2",
+        "reason": "最新离线包，保留活动位置。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Runtime\\DSH-Prod",
+        "reason": "现役生产运行容器。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Runtime\\MemoryCore-R3-Prod",
+        "reason": "现役 Core 运行目录。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Memory",
+        "reason": "权威生产记忆资产。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Config",
+        "reason": "运行配置与 DPAPI 凭据。"
+      },
+      {
+        "path": "D:\\DaFeiYu\\Backups",
+        "reason": "有效备份与恢复材料。"
+      }
+    ],
+    "evidence": "D:/DaFeiYu-Archive/V1-FINALIZATION-001/evidence/ARCHIVE-MIGRATION.json",
+    "productionUnchanged": true
   }
 }
