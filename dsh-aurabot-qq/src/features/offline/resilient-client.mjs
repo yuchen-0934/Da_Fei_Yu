@@ -962,7 +962,7 @@ export function createResilientClient({
 
   // 其余方法透传（search / bond / endocrine / tasks / drafts / health …）
   const passthrough = new Set([
-    'fetchWithTimeout', 'health', 'memoryRevision', 'search', 'getPacts', 'createPact', 'updatePactStatus', 'getBond',
+    'fetchWithTimeout', 'health', 'getConfig', 'updateConfig', 'memoryRevision', 'search', 'getPacts', 'createPact', 'updatePactStatus', 'getBond',
     'getEndocrine', 'contextPack', 'listProposals', 'getProposalDetail', 'confirmProposal',
     'createTask', 'executeStep', 'runTask', 'retryTask', 'pauseTask', 'resumeTask', 'cancelTask', 'listTasks',
     'getTask', 'getLifeIntent', 'createDraft', 'listDrafts', 'adjudicateDraft', 'resumeLife', 'cancelLife',

@@ -12,6 +12,8 @@ import { applyCoreSnapshot, configAuthorityMetadata, corePolicyFromConfig, failC
 import { redact } from '../src/core/redact.js'
 import { parseCommand, runCommand } from '../src/chat/commands.js'
 import { STAGING_PERSONA_SHA256 } from '../src/security/core-integrity.js'
+import { MemoryCoreClient } from '../src/features/memory-core-client.js'
+import { createResilientClient } from '../src/features/offline/resilient-client.mjs'
 
 function mockContext(routes, logs) {
   return {
@@ -65,8 +67,8 @@ const merge = (base, patch, prefix = '') => {
 
 const revision = (policy, touched = []) => createHash('sha256').update(JSON.stringify({ policy, touched: [...touched].sort() })).digest('hex')
 
-async function fakeCore(policy, { readbackTamper = null, onGet = null, onPost = null } = {}) {
-  let snapshot = { ok: true, schemaVersion: 1, authority: 'memory-core', revision: revision(policy), policy: structuredClone(policy), effectivePolicy: structuredClone(policy), envOverrides: {}, touched: [], identity: { ownerQQ: '10000009', identityId: 'synthetic-core-identity' }, runtime: { status: 'ok' } }
+async function fakeCore(policy, { readbackTamper = null, onGet = null, onPost = null, touched = [] } = {}) {
+  let snapshot = { ok: true, schemaVersion: 1, authority: 'memory-core', revision: revision(policy, touched), policy: structuredClone(policy), effectivePolicy: structuredClone(policy), envOverrides: {}, touched: structuredClone(touched), identity: { ownerQQ: '10000009', identityId: 'synthetic-core-identity' }, runtime: { status: 'ok' } }
   let getCount = 0
   let postCount = 0
   const posted = []
@@ -105,7 +107,7 @@ async function fakeCore(policy, { readbackTamper = null, onGet = null, onPost = 
         data = { ok: false, error: 'CONFIG_POLICY_REVISION_CONFLICT', revision: snapshot.revision }
       } else if (body.mode === 'migrate') {
         for (const [k, v] of Object.entries(body.patch || {})) {
-          if (!snapshot.touched.includes(k)) {
+          if (!snapshot.touched.some((path) => path === k || path.startsWith(`${k}.`))) {
             snapshot.policy[k] = structuredClone(v)
             snapshot.touched.push(k)
           }
@@ -1040,4 +1042,327 @@ test('FIX-003/004 C10-A: 两层扩展授权与生命周期撤销（静态白名�
       else process.env[key] = value
     }
   }
+})
+
+test('V1-RUNTIME-FIX-001: 真实 Resilient Client 转发 Core 配置读写，离线失败不入 Outbox', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'aurabot-resilient-config-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const core = await fakeCore({ ownerName: 'Core 初始主人', speakUp: { idleMinutes: 30 } })
+  t.after(() => new Promise((resolve) => core.server.close(resolve)))
+  const inner = new MemoryCoreClient({ baseUrl: core.url, token: 'synthetic-core-token', timeoutMs: 1000, log: () => {} })
+  const client = createResilientClient({
+    inner,
+    outboxFile: join(root, 'pending-sync.jsonl'),
+    cacheFile: join(root, 'continuity-cache.json'),
+    forgetBarrierFile: join(root, 'forget-barrier.json'),
+    log: () => {},
+  })
+  assert.equal(client._inner, inner)
+  assert.equal(typeof client.getConfig, 'function')
+  assert.equal(typeof client.updateConfig, 'function')
+
+  const before = await client.getConfig()
+  assert.equal(before.ok, true)
+  assert.deepEqual(before.data, core.snapshot())
+  const expectedRevision = before.data.revision
+  const updated = await client.updateConfig({ patch: { ownerName: 'Resilient 新主人' }, expectedRevision })
+  assert.equal(updated.ok, true)
+  assert.equal(updated.data.ok, true)
+  assert.notEqual(updated.data.revision, expectedRevision)
+  assert.deepEqual(core.posted()[0], { patch: { ownerName: 'Resilient 新主人' }, mode: 'merge', expectedRevision })
+  assert.equal((await client.getConfig()).data.policy.ownerName, 'Resilient 新主人')
+
+  const conflict = await client.updateConfig({ patch: { ownerName: '过期版本写入' }, expectedRevision })
+  assert.equal(conflict.ok, false)
+  assert.equal(conflict.status, 409)
+  assert.equal(conflict.data.error, 'CONFIG_POLICY_REVISION_CONFLICT')
+
+  await new Promise((resolve) => core.server.close(resolve))
+  const offlineGet = await client.getConfig()
+  const offlinePost = await client.updateConfig({ patch: { ownerName: '离线不得写入' }, expectedRevision })
+  assert.equal(offlineGet.ok, false)
+  assert.equal(offlineGet.data, undefined)
+  assert.equal(offlinePost.ok, false)
+  assert.equal(offlinePost.data, undefined)
+  assert.equal(client.offlineSnapshot().outbox.pending, 0)
+  await client.flushOutbox()
+  assert.equal(client.offlineSnapshot().outbox.pending, 0)
+})
+
+test('V1-RUNTIME-FIX-001: passthrough 保持 inner 绑定、参数、Promise 与异常', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'aurabot-resilient-binding-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const sentinel = new Error('synthetic config failure')
+  const args = { patch: { ownerName: '参数透传' }, mode: 'merge', expectedRevision: 'rev-synthetic' }
+  let received
+  const inner = {
+    fetchWithTimeout: async () => ({ ok: true }),
+    getConfig() {
+      assert.equal(this, inner)
+      return Promise.reject(sentinel)
+    },
+    updateConfig(value) {
+      assert.equal(this, inner)
+      received = value
+      return Promise.resolve({ ok: true, value })
+    },
+  }
+  const client = createResilientClient({
+    inner,
+    outboxFile: join(root, 'pending-sync.jsonl'),
+    cacheFile: join(root, 'continuity-cache.json'),
+    forgetBarrierFile: join(root, 'forget-barrier.json'),
+    log: () => {},
+  })
+  await assert.rejects(() => client.getConfig(), (error) => error === sentinel)
+  assert.deepEqual(await client.updateConfig(args), { ok: true, value: args })
+  assert.equal(received, args)
+})
+
+async function defaultResilientHostFixture(t, core, { resilient } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'aurabot-v1-resilient-host-'))
+  const dataDir = join(root, 'plugins-data', 'aurabot')
+  const personaDir = join(dataDir, 'personas')
+  const workspace = join(root, 'Runtime', 'qq-chats')
+  mkdirSync(personaDir, { recursive: true })
+  mkdirSync(workspace, { recursive: true })
+  copyFileSync(join(import.meta.dirname, 'fixtures', 'rev312-staging-persona.md'), join(personaDir, 'dafeiyu.md'))
+  const initial = normalize({
+    enabled: false, dryRun: true, setupDone: true,
+    botQQ: '10000002', ownerQQ: '10000001', ownerName: 'Plugin 待迁移主人',
+    allow: { groups: ['40000001', '50000001'], private: [] },
+    speakUp: { enabled: true, idleMinutes: 77 },
+    diary: { enabled: true },
+    gateway: 'onebot',
+    snowluma: { dir: join(root, 'SnowLuma'), autoStart: false, autoAttach: false },
+    memory: { useCore: true, timeoutMs: 1000, coreUrl: core.url, coreToken: 'synthetic-core-token', ...(resilient === undefined ? {} : { resilient }) },
+  })
+  const envKeys = ['DAFEIYU_ROOT', 'AURABOT_WORKSPACE', 'AURABOT_DATA_DIR', 'DSH_HOME', 'AURABOT_PERSONA_TARGET']
+  const saved = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]))
+  process.env.DAFEIYU_ROOT = root
+  process.env.AURABOT_WORKSPACE = workspace
+  process.env.AURABOT_DATA_DIR = dataDir
+  process.env.DSH_HOME = root
+  process.env.AURABOT_PERSONA_TARGET = 'staging'
+  writeFileSync(join(dataDir, 'config.json'), JSON.stringify(initial))
+  let api = null
+  const stop = () => {
+    try { api?.hub?.disposeRecentMedia?.() } catch {}
+    try { api?.modules?.dispose?.() } catch {}
+    try { api?.onebot?.stop?.() } catch {}
+    try { api?.snowluma?.dispose?.() } catch {}
+  }
+  const start = async () => {
+    const routes = []
+    const logs = []
+    api = apply(mockContext(routes, logs))
+    await api.ready
+    return { api, routes, logs }
+  }
+  t.after(() => {
+    stop()
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+    rmSync(root, { recursive: true, force: true })
+  })
+  return { root, dataDir, initial, start, stop }
+}
+
+test('V1-RUNTIME-FIX-001: 默认 Resilient Host 读取 Core 投影、隔离迁移、重启与后续保存', async (t) => {
+  const corePolicy = corePolicyFromConfig(normalize({
+    ownerQQ: '10000009', ownerName: 'Core 权威主人',
+    speakUp: { enabled: true, idleMinutes: 31 },
+    diary: { enabled: true },
+    behaviorGate: { ownerProactiveEnabled: true, diaryPublishEnabled: true },
+  }))
+  const core = await fakeCore(corePolicy, { touched: ['behaviorGate.ownerProactiveEnabled', 'behaviorGate.diaryPublishEnabled'] })
+  t.after(() => new Promise((resolve) => core.server.close(resolve)))
+  const fixture = await defaultResilientHostFixture(t, core)
+  let host = await fixture.start()
+  assert.equal(host.api.memory.client._inner instanceof MemoryCoreClient, true)
+  assert.equal(host.api.getConfig().memory.resilient === false, false)
+  assert.equal(typeof host.api.memory.client.getConfig, 'function')
+  assert.equal(typeof host.api.memory.client.updateConfig, 'function')
+
+  const state = await invoke(host.routes, '/state')
+  assert.equal(state.body.ok, true)
+  assert.equal(state.body.configAuthority.core.status, 'core')
+  assert.equal(state.body.config.ownerQQ, '10000009')
+  assert.equal(state.body.config.ownerName, 'Core 权威主人')
+  assert.equal(state.body.config.behaviorGate.ownerProactiveEnabled, true)
+  assert.equal(state.body.config.behaviorGate.diaryPublishEnabled, true)
+  assert.equal(host.api.memory.client.offlineSnapshot().outbox.pending, 0)
+
+  const migrationFile = join(fixture.dataDir, 'config-migration-snapshot.json')
+  assert.equal(existsSync(migrationFile), true)
+  const migrated = await invoke(host.routes, '/config/migrate', { method: 'POST' })
+  assert.equal(migrated.body.ok, true, migrated.body.error || migrated.body.message)
+  assert.equal(migrated.body.revision, core.snapshot().revision)
+  assert.equal(existsSync(migrationFile), false)
+  assert.equal(core.snapshot().policy.ownerName, 'Plugin 待迁移主人')
+  assert.equal(core.snapshot().policy.speakUp.idleMinutes, 77)
+  assert.equal(core.snapshot().policy.behaviorGate.ownerProactiveEnabled, true)
+  assert.equal(core.snapshot().policy.behaviorGate.diaryPublishEnabled, true)
+  const disk = JSON.parse(readFileSync(join(fixture.dataDir, 'config.json'), 'utf8'))
+  assert.equal(Object.hasOwn(disk, 'ownerQQ'), false)
+  assert.equal(Object.hasOwn(disk, 'ownerName'), false)
+  assert.equal(Object.hasOwn(disk.memory, 'resilient'), false)
+  assert.equal(host.api.memory.client.offlineSnapshot().outbox.pending, 0)
+
+  fixture.stop()
+  host = await fixture.start()
+  assert.equal(host.api.memory.client._inner instanceof MemoryCoreClient, true)
+  const restarted = await invoke(host.routes, '/state')
+  assert.equal(restarted.body.configAuthority.core.status, 'core')
+  assert.equal(restarted.body.config.ownerQQ, '10000009')
+  assert.equal(restarted.body.config.ownerName, 'Plugin 待迁移主人')
+  const repeated = await invoke(host.routes, '/config/migrate', { method: 'POST' })
+  assert.equal(repeated.body.ok, false)
+  assert.match(repeated.body.message, /没有可迁移/)
+
+  const saved = await invoke(host.routes, '/save', {
+    method: 'POST',
+    body: { patch: { ownerName: 'Resilient 保存后主人', botQQ: '10000003' }, expectedRevision: restarted.body.configAuthority.core.revision },
+  })
+  assert.equal(saved.body.ok, true)
+  assert.equal(saved.body.config.ownerName, 'Resilient 保存后主人')
+  assert.equal(saved.body.config.botQQ, '10000003')
+  assert.equal(saved.body.saveVerification.ok, true)
+  assert.equal(saved.body.saveVerification.core.readBack, true)
+  const posted = core.posted().at(-1)
+  assert.equal(posted.expectedRevision, restarted.body.configAuthority.core.revision)
+  assert.equal(core.snapshot().policy.ownerName, 'Resilient 保存后主人')
+  assert.equal(host.api.memory.client.offlineSnapshot().outbox.pending, 0)
+})
+
+test('V1-RUNTIME-FIX-001: 显式 resilient:true 使用同一默认包装与迁移链路', async (t) => {
+  const corePolicy = corePolicyFromConfig(normalize({
+    ownerQQ: '10000009', ownerName: 'Core 显式 Resilient 主人',
+    behaviorGate: { ownerProactiveEnabled: true, diaryPublishEnabled: true },
+  }))
+  const core = await fakeCore(corePolicy)
+  t.after(() => new Promise((resolve) => core.server.close(resolve)))
+  const fixture = await defaultResilientHostFixture(t, core, { resilient: true })
+  const host = await fixture.start()
+  assert.equal(host.api.getConfig().memory.resilient, true)
+  assert.equal(host.api.memory.client._inner instanceof MemoryCoreClient, true)
+  assert.equal(typeof host.api.memory.client.getConfig, 'function')
+  assert.equal(typeof host.api.memory.client.updateConfig, 'function')
+  const state = await invoke(host.routes, '/state')
+  assert.equal(state.body.configAuthority.core.status, 'core')
+  assert.equal(state.body.config.ownerQQ, '10000009')
+  assert.equal(state.body.config.behaviorGate.ownerProactiveEnabled, true)
+  assert.equal(state.body.config.behaviorGate.diaryPublishEnabled, true)
+  const migrated = await invoke(host.routes, '/config/migrate', { method: 'POST' })
+  assert.equal(migrated.body.ok, true, migrated.body.error || migrated.body.message)
+  assert.equal(existsSync(join(fixture.dataDir, 'config-migration-snapshot.json')), false)
+  assert.equal(host.api.memory.client.offlineSnapshot().outbox.pending, 0)
+})
+
+test('V1-RUNTIME-FIX-001: 默认 Resilient 迁移故障全部保留来源且不排队重放配置写', async (t) => {
+  const scenarios = [
+    { name: '初始 GET 失败', key: 'initial-get', error: 'CORE_CONFIG_UNAVAILABLE', posts: 0 },
+    { name: 'Revision 冲突', key: 'conflict', error: 'CONFIG_POLICY_REVISION_CONFLICT', posts: 1 },
+    { name: 'POST 失败', key: 'post-fail', error: 'TEMP_POST_UNAVAILABLE', posts: 1 },
+    { name: 'POST 后 GET 失败', key: 'readback-fail', error: 'CORE_MIGRATE_READBACK_FAILED', posts: 1 },
+    { name: 'Core 离线', key: 'offline', error: 'CORE_CONFIG_UNAVAILABLE', posts: 0 },
+  ]
+  for (const scenario of scenarios) {
+    await t.test(scenario.name, async (st) => {
+      let afterPost = false
+      const corePolicy = corePolicyFromConfig(normalize({
+        ownerQQ: '10000009', ownerName: 'Core 权威主人',
+        behaviorGate: { ownerProactiveEnabled: true, diaryPublishEnabled: true },
+      }))
+      const core = await fakeCore(corePolicy, {
+        onGet: () => {
+          if (scenario.key === 'initial-get') return { status: 503, data: { ok: false, error: 'TEMP_GET_UNAVAILABLE' } }
+          if (scenario.key === 'readback-fail' && afterPost) {
+            afterPost = false
+            return { status: 503, data: { ok: false, error: 'TEMP_GET_UNAVAILABLE' } }
+          }
+          return null
+        },
+        onPost: () => {
+          if (scenario.key === 'conflict') return { status: 409, data: { ok: false, error: 'CONFIG_POLICY_REVISION_CONFLICT' } }
+          if (scenario.key === 'post-fail') return { status: 503, data: { ok: false, error: 'TEMP_POST_UNAVAILABLE' } }
+          if (scenario.key === 'readback-fail') afterPost = true
+          return null
+        },
+      })
+      st.after(() => new Promise((resolve) => core.server.close(resolve)))
+      const fixture = await defaultResilientHostFixture(st, core)
+      const host = await fixture.start()
+      const migrationFile = join(fixture.dataDir, 'config-migration-snapshot.json')
+      assert.equal(existsSync(migrationFile), true)
+      if (scenario.key === 'initial-get') {
+        const state = await invoke(host.routes, '/state')
+        assert.notEqual(state.body.configAuthority.core.status, 'core')
+        assert.equal(state.body.config.ownerQQ, '')
+        assert.equal(state.body.config.behaviorGate.ownerProactiveEnabled, false)
+        assert.equal(state.body.config.behaviorGate.diaryPublishEnabled, false)
+      } else {
+        const state = await invoke(host.routes, '/state')
+        assert.equal(state.body.configAuthority.core.status, 'core')
+      }
+      if (scenario.key === 'offline') await new Promise((resolve) => core.server.close(resolve))
+      const result = await invoke(host.routes, '/config/migrate', { method: 'POST' })
+      assert.equal(result.body.ok, false)
+      assert.equal(result.body.error, scenario.error)
+      assert.equal(existsSync(migrationFile), true)
+      assert.equal(core.postCount(), scenario.posts)
+      assert.equal(host.api.memory.client.offlineSnapshot().outbox.pending, 0)
+      await host.api.memory.client.flushOutbox()
+      assert.equal(host.api.memory.client.offlineSnapshot().outbox.pending, 0)
+      assert.equal(core.postCount(), scenario.posts)
+    })
+  }
+})
+
+test('V1-RUNTIME-FIX-001: Core 已迁移但 Plugin 落盘失败时保留来源，人工恢复后可幂等对账', async (t) => {
+  let afterPost = false
+  let failPluginWrite = false
+  const corePolicy = corePolicyFromConfig(normalize({
+    ownerQQ: '10000009', ownerName: 'Core 权威主人',
+    behaviorGate: { ownerProactiveEnabled: true, diaryPublishEnabled: true },
+  }))
+  let configPath = ''
+  const core = await fakeCore(corePolicy, {
+    onPost: () => { afterPost = true; return null },
+    onGet: () => {
+      if (failPluginWrite && afterPost) {
+        failPluginWrite = false
+        afterPost = false
+        rmSync(configPath, { recursive: true, force: true })
+        mkdirSync(configPath)
+      }
+      return null
+    },
+  })
+  t.after(() => new Promise((resolve) => core.server.close(resolve)))
+  const fixture = await defaultResilientHostFixture(t, core)
+  configPath = join(fixture.dataDir, 'config.json')
+  const originalDisk = readFileSync(configPath, 'utf8')
+  const host = await fixture.start()
+  const migrationFile = join(fixture.dataDir, 'config-migration-snapshot.json')
+  failPluginWrite = true
+  const failed = await invoke(host.routes, '/config/migrate', { method: 'POST' })
+  assert.equal(failed.body.ok, false)
+  assert.equal(failed.body.error, 'PLUGIN_CONFIG_PERSIST_FAILED')
+  assert.equal(existsSync(migrationFile), true)
+  assert.equal(core.postCount(), 1)
+  assert.equal(host.api.memory.client.offlineSnapshot().outbox.pending, 0)
+
+  rmSync(configPath, { recursive: true, force: true })
+  writeFileSync(configPath, originalDisk)
+  const reconciled = await invoke(host.routes, '/config/migrate', { method: 'POST' })
+  assert.equal(reconciled.body.ok, true)
+  assert.equal(existsSync(migrationFile), false)
+  assert.equal(core.postCount(), 2)
+  assert.equal(host.api.memory.client.offlineSnapshot().outbox.pending, 0)
+  const disk = JSON.parse(readFileSync(configPath, 'utf8'))
+  assert.equal(Object.hasOwn(disk, 'ownerQQ'), false)
+  assert.equal(Object.hasOwn(disk, 'ownerName'), false)
 })
