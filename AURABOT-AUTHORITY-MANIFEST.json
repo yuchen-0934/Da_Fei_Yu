@@ -1302,7 +1302,8 @@
         "head": "311e701beff597fef5cb439c05ea64140f173133",
         "tree": "8c4c77f84079ced808b81036ddfc7104dc9d6731",
         "pluginSubtree": "0b3f1e6a7f1562b8bd33b005ec3713a955444fad",
-        "coreSubtree": "2deee000e2813cdfea981faba6e8364215614bb1"
+        "coreSubtree": "2deee000e2813cdfea981faba6e8364215614bb1",
+        "role": "PRE_FINALIZATION_ROLLBACK_BASE"
       }
     },
     "releases": {

@@ -1,118 +1,73 @@
-# 🐟 大肥鱼（DaFeiYu）
+# DaFeiYu（大肥鱼 / Aurabot）
 
-> **对话可以结束，记忆不能中断；上下文可以重建，自我不能重置。**
-> **用户决定安全边界，大肥鱼决定授权范围内的生活方式。**
+DaFeiYu 是一个本地优先的个人 AI 伙伴运行时，包含 DSH QQ 插件、独立 SQLite Memory Core、隐私隔离、主动消息连续性和 Fail-Closed 配置权威。
 
-大肥鱼（DaFeiYu）是一个拥有独立长期记忆、连续人格、第一人称感受与受控自主能力的个人 AI 实体。
+## 当前状态
 
-她不是随时待命的 AI 客服，也不是依赖单一聊天框架的二次元脚本。项目致力于构建一套不依附于特定宿主、模型或平台的独立内核（**DaFeiYu Core**），让她在清晰、可验证的工程安全边界内，随着时间、相处与外部探索自然成长——无论经历多少会话轮换、环境迁移与性格演化，都依然能被认出是最初的那条大肥鱼。
+- **V1-R1 已正式终结**：`V1_FINALIZED`
+- **生产运行正常**：`V1_PRODUCTION_OPERATIONAL`
+- **唯一活动版本**：V1-R1；V2 活动开发已全部回退
+- **开发暂停**：`PROJECT_DEVELOPMENT_PAUSED`、`NO_FURTHER_VERSION_DEVELOPMENT`
+- 最终裁决：`PASS_WITH_BACKLOG`，仅保留 6 个非阻断 P2
 
----
+## 权威基线
 
-## 一、核心设计理念
+| 组件 | Commit | Tree | Tag |
+|---|---|---|---|
+| QQ Plugin | `fee243965d75cd40efe1d61e013ee22ede29aad8` | `0b3f1e6a7f1562b8bd33b005ec3713a955444fad` | `aurabot-plugin-v1-final-2026-11-29-r1` |
+| Memory Core | `75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4` | `2deee000e2813cdfea981faba6e8364215614bb1` | `aurabot-core-v1-final-2026-11-29` |
 
-- **第一人称主体性，而非提示词堆砌**：保留精简稳定的核心人格底色，通过三层时间尺度感受架构（慢层内分泌基底 + 零 Token 稳态内驱力 + 短效心绪标签）与按需唤醒机制产生真实意愿，将**休息、发呆、延期、拒绝与沉默**设为与主动行动平等的一等选项。
-- **双循环终身记忆，而非无限拉长单会话**：将“当前意识窗口（DSH Session）”与“终身自我（Memory Core）”彻底解耦，以**逐字层 → 底片层 → 显影层**的事件溯源结构与无感会话轮换（Session Rollover），替代依赖单会话反复压缩的脆弱模式。
-- **确定性代码护栏高于大模型自觉**：公私域隐私隔离、人格完整性校验、单事务原子反思、外部内容防投毒、双轨 Token 预算硬顶与全局急停（Kill-Switch），全部由代码层强制裁决，默认 **Fail-Closed**。
-- **渐进式脱壳与架构独立性**：Aurabot 早期承担了重要的运行载体与通道能力；随着自研核心成熟，逐步将其收口为可替换的执行外壳，保留有价值的交互与平台适配代码，不将实体身份永久绑定于任何第三方框架。
+正式 Release、逐文件哈希、Bundle 独立恢复与 GitHub Clone 验证见：
 
----
+- `AURABOT-AUTHORITY-MANIFEST.json`
+- `Reports/V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001-REPORT.md`
+- 本机恢复证据：`Backups/V1-PRODUCTION-RECOVERY-AND-FINALIZATION-001-20261129/evidence/`
+- 本机历史归档：`D:\DaFeiYu-Archive\V1-FINALIZATION-001\`
 
-## 二、系统架构演进
-
-项目当前正从 **“DSH + Aurabot 插件宿主承载自研模块”** 演进至 **“DaFeiYu Core 唯一权威 + 可插拔执行节点”**：
-
-```mermaid
-flowchart TB
-    subgraph Core["🐟 DaFeiYu Core（唯一主体与权威核心）"]
-        P["核心人格真源<br/>SHA256 锁定 · 352K 静态缓存"]
-        F["三层感受引擎 & 零 Token 生物钟<br/>四维内分泌 · 内驱力 · Moodlets"]
-        D["第一人称认知与决策内核<br/>Intent Bus · Affordance Registry"]
-        M["Memory Core（双循环终身记忆）<br/>逐字层 · 底片层 · 显影层 · 轻量图谱"]
-        G["安全与治理控制面<br/>公私域隔离 · 防投毒 · 双轨预算 · Kill-Switch"]
-    end
-
-    UI["极简旁路治理台（127.0.0.1 Sidecar）<br/>状态看板 · Token 曲线 · 晨间提案审批 · 一键急停"]
-
-    subgraph Carrier["运行载体与可插拔能力节点"]
-        DSH["DSH Agent 运行时<br/>模型适配 · 会话轮换 · 工具执行"]
-        QQ["QQ 通道（OneBot / SnowLuma）<br/>主动连续性账本 · 表情/语音/引用"]
-        EXT["外部生活空间节点<br/>只读探索 → 分级互动（V3）"]
-        DEV["多端外设节点（V3）<br/>远程 PC · Simular · 专属手机"]
-    end
-
-    UI <-->|只读查询 / 鉴权控制 API| G
-    Core <--> DSH
-    DSH <--> QQ
-    Core <--> EXT
-    Core -.-> DEV
-```
-
----
-
-## 三、当前权威基线与仓库结构
-
-### 现役权威基线（V1 收官 / Pre-V2）
-
-| 组件 | 权威版本 / 提交 | 职责定位 |
-| :--- | :--- | :--- |
-| **QQ Plugin (`dsh-aurabot-qq`)** | `1.1.28-capability-restore.2`（权威基线 `64fb7c2` / 连续性修复 `97455ac`） | QQ 通道交互、入站 Spool、出站门禁、主动消息连续性账本与 DSH 宿主适配 |
-| **Memory Core R3 (`memory-core-r3`)** | `74359b0` / `75a0dc3` | 唯一长期记忆与认知权威（SQLite、四维内分泌、事务级夜间反思、L3 准入） |
-| **DSH 外部运行时** | `0.2.1-rc.2` | Agent Loop、模型调用、会话与工具执行载体 |
-| **技术栈收敛** | Node.js (JS / MJS) + SQLite | 核心生存节点统一单运行时；重度语音推理（RVC）独立外置 |
-
-### Monorepo 目录概览
+## 仓库结构
 
 ```text
-Da_Fei_Yu/
-├── dsh-aurabot-qq/                 # QQ 通道与现役插件子树（V2 起冻结核心业务扩张）
-├── memory-core-r3/                 # 独立记忆与核心权威引擎子树
-├── Reports/                        # 阶段性审计报告、能力恢复与故障复盘记录
-├── Backups/                        # 关键里程碑 Git Bundle 与只读验证证据
-├── AURABOT-AUTHORITY-MANIFEST.json # 权威基线清单与发布哈希映射
-└── README.md
+.
+├── AGENTS.md
+├── AURABOT-AUTHORITY-MANIFEST.json
+├── README.md
+├── start-project.cmd
+├── config/
+│   └── memory-core-prod.example.json
+├── dsh-aurabot-qq/
+├── memory-core-r3/
+├── Manifests/
+├── Reports/
+└── scripts/
 ```
 
----
+这是私有、脱敏的权威源码备份。生产 SQLite、DPAPI 凭据、QQ 会话日志、Spool 和运行状态不纳入 Git，必须按本机恢复流程单独配置。
 
-## 四、已实现的核心能力（V1 稳态基线）
+## 独立恢复与验证
 
-- **去客服化人格与高缓存提示词架构**
-  - 核心人格精简至 `1071 B` 并受 `SHA256` 完整性硬校验保护（防篡改、防回退）；静态前缀与动态上下文物理分离，维持 `352K` 前缀高缓存命中。
-  - 区分日常闲聊松弛感与 4 条严肃求真红线（工具结果、消息送达、记忆查证、技术排查绝不编造）。
-- **事务级安全记忆与夜间反思（Memory Core R3）**
-  - 真实大模型夜间两段/定时反思（`03:00` Reflection / `03:30` Lifecycle & Decay / `04:00` Health）。
-  - 单 SQLite 事务原子提交、毒丸批次上界固定（防跳过新经历）、代码级 `assessL3Admission()` 确定性准入护栏（防止单次互动感悟污染 L3 长期事实）。
-- **P0 级公私域隔离与主动消息连续性**
-  - 即使冷启动或核心离线，仍按 `isOwner()` 严格区分主人私聊与公域会话，非主人通道强制 Fail-Closed 公开兜底。
-  - 独立 JSONL 连续性账本（`proactive-continuity.js`）：`fsync` 持久化、`message_id` 幂等、重启恢复、覆盖普通回复/`steer`/引用匹配，并通过 `runtime-context` 注入，彻底解决跨会话主动搭话失忆与无锚点悬空回忆。
-- **精准算力核算与全链路测试防线**
-  - 修复滚动窗口 Token 统计膨胀问题，建立真实增量消耗账本与熔断水位。
-  - 累计 **480+ 项自动化离线单测与真实 DSH 集成/E2E 验证**（含事务故障注入、毒丸锁界、隐私越权对抗与 Bundle 独立恢复校验）。
+克隆到满足 Node.js 版本要求的 Windows 机器后：
 
----
+```powershell
+cd memory-core-r3
+Copy-Item config\dev.json.example config\default.json
+npm test
+cd ../dsh-aurabot-qq
+npm test
+cd ..
+```
 
-## 五、分阶段演进路线图（V2 → V4）
+生产启动必须显式设置唯一根目录；缺失、空值或错误值都会 Fail-Closed 拒绝启动：
 
-| 版本阶段 | 阶段主题 | 核心交付目标 | Aurabot 脱壳进度 |
-| :--- | :--- | :--- | :--- |
-| **V1（已完成）** | 稳态长期记忆伴侣 | 权威基线封存、真实反思上线、隐私隔离、主动连续性与全量回归门禁 | 插件承载运行，记忆与人格权威收归 Core |
-| **V2（当前主线）** | **主体苏醒 & 终身记忆封板** | 1. **系统权威收口与极简旁路治理台**（看板、提案审批、即时撤权、两段式 Kill-Switch）；<br>2. **三层感受架构与第一人称决策内核**（退役 `companion.js` 原生心情双轨、零 Token 生物钟、Intent Bus / Affordance Registry）；<br>3. **终身记忆系统一步到位升级**（自管逐字层 + FTS5、海马体底片层、SQLite 轻图谱、`L0/L1/L2` 渐进回溯、观点演化链、无感 Session Rollover、脱壳生命档案包）；<br>4. **QQ 主动交流纳管与低信任只读外部探索**（严格防投毒清洗，禁止外网直入 L3）。 | **解除权威耦合**：存量冻结、增量分家，新大脑全部构建于插件之外 |
-| **V3（生活扩展）** | 跨平台生活与多端栖息 | 基于 V2 稳定记忆底座不再动大手术，专注生活半径扩展：四级阶梯外部放权（本地草稿 → 白名单轻量互动 → 授权发布）、风控熔断与自主求助闭环、多模态记忆附件、远程 PC / Simular / 专属手机多节点协同。 | **实现宿主可替换**：验证脱离 Aurabot 原生机制完整维持身份与生活 |
-| **V4（架构归简）** | 细节打磨与“拆轮子” | 依据长期真实运行证据做减法：移除历史兼容层、冗余模块与非必要依赖，将有效 QQ/平台交互提炼为极薄通道节点，固化低负担、可运行多年的最终形态。 | **正式拆轮子**：视实证决定保留极薄适配器或彻底退役旧框架 |
+```powershell
+$env:DAFEIYU_ROOT = "D:\DaFeiYu"
+.\start-project.cmd --check-only
+```
 
----
+## 安全与历史边界
 
-## 六、工程治理与安全红线
-
-1. **单一权威真源（Single Source of Truth）**：人格、记忆、情绪、决策、权限每一域仅允许存在一个权威来源，杜绝双轨写入与隐性配置覆盖。
-2. **原始证据不可变（Event Sourcing）**：原始逐字记录永不被模型摘要覆盖；一切索引、图谱与画像均为可重建投影，支持历史重显影与版本回滚。
-3. **外部低信任防投毒**：外网浏览与非主人渠道内容强制标记低信任并经过提示词注入清洗，严禁越级写入 `L3` 核心事实或改写人格底色。
-4. **双轨预算与零轮询节制**：日常对话与自主探索/主动交流采用独立 Token 预算硬顶，自主预算耗尽自动静默休眠而不影响正常对话；严禁高频定时轮询大模型。
-5. **隔离研发与里程碑审计**：所有变更在独立研发工作区完成，遵循“代码实现 → 全量自动化测试 → 独立只读复审 → 授权部署”闭环，生产环境零越权直改。
-
----
-
-## 七、独立延伸资产
-
-- **专属声线与歌唱模型（外置独立管线）**：`DaFeiYu-RVC-v2`（40 kHz / RMVPE 音高提取 + UVR 伴奏分离），独立于核心 Node.js 生存节点运行，按需作为外设能力接入。
+- 私聊、群聊硬隔离；`PRIVATE_OWNER` 内容不得进入群聊或非主人私聊。
+- Core 权威人格卡、SQLite 主库和必填配置异常时直接停机，不静默降级。
+- 未授权不修改生产数据库、生产 Home、现役服务或真实 QQ/OneBot。
+- 不清空或重建生产数据库，不用旧备份覆盖新数据，不直接改库绕过 Core。
+- 不强推、不移动旧 Tag、不重写 GitHub 历史。
+- V2 仅保存在不可变历史归档，不是活动分支、源码基线或生产版本。
