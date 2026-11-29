@@ -1,0 +1,83 @@
+{
+  "task": "V2-FORMAL-ENTRY-001 / V2-ENTRY-001 milestone 1",
+  "recordedAt": "2026-11-29T14:47:20.392Z",
+  "developmentStatus": "V2_DEVELOPMENT_STARTED",
+  "finalAcceptance": "HOLD_PRODUCTION_CORE_DOWN",
+  "plugin": {
+    "branch": "dev",
+    "commit": "1ff9ccad083a85d295db46d0b7fd076346f483a9",
+    "tree": "02b9d69e7d6272fb183b028200b18275d85e44a7",
+    "version": "2.0.0-dev.1",
+    "buildId": "aurabot-v2-entry-001",
+    "worktreeClean": true
+  },
+  "frozenV1": {
+    "pluginMain": "fee243965d75cd40efe1d61e013ee22ede29aad8",
+    "pluginTree": "0b3f1e6a7f1562b8bd33b005ec3713a955444fad",
+    "pluginTag": "aurabot-plugin-v1-final-2026-11-29-r1",
+    "coreCommit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+    "coreTree": "2deee000e2813cdfea981faba6e8364215614bb1",
+    "coreTag": "aurabot-core-v1-final-2026-11-29",
+    "hostChanged": false,
+    "hubChanged": false,
+    "coreChanged": false,
+    "formalV2TagCreated": false
+  },
+  "tests": {
+    "targeted": { "tests": 26, "passed": 26, "failed": 0 },
+    "fullUnit": { "tests": 294, "passed": 294, "failed": 0 },
+    "dshIntegration": { "tests": 13, "passed": 13, "failed": 0 },
+    "externalPreflight": { "tests": 21, "passed": 21, "failed": 0 },
+    "fullTotal": { "tests": 328, "passed": 328, "failed": 0 },
+    "fullOutputSha256": "4b4ff065f77713c6bb876968ae32a913c23ce46205f29d9548c0985de1890b84",
+    "syntaxAndPackageJson": "PASS",
+    "secretScan": "NO_MATCHES",
+    "diffCheck": "PASS"
+  },
+  "browserSmoke": {
+    "surface": "isolated DSH v2dev profile",
+    "origin": "http://127.0.0.1:43122",
+    "version": "2.0.0-dev.1",
+    "governanceRendered": true,
+    "moduleRunningDisplay": true,
+    "initialAuthority": "default-deny",
+    "grantObserved": { "revision": 3, "epoch": 1, "auditDecision": "granted" },
+    "revokeObserved": { "revision": 4, "epoch": 2, "auditDecision": "revoked" },
+    "finalAuthority": "default-deny",
+    "auditContainsGrant": true,
+    "auditContainsRevoke": true,
+    "externalResourceRequests": 0,
+    "qqMessagesSent": 0,
+    "cleanup": {
+      "port43122Closed": true,
+      "port43123Closed": true,
+      "temporaryPersonaRemoved": true,
+      "tokenBearingDevLogRemoved": true
+    }
+  },
+  "productionRecheck": {
+    "checkedAt": "2026-11-29T14:47:20.392Z",
+    "stateOk": true,
+    "version": "1.1.28-pre-v2-authority.1",
+    "coreStatus": "stale",
+    "coreSource": "core-cache",
+    "coreRevisionPresent": true,
+    "blockedReason": "Core 暂时离线或服务异常",
+    "corePort": 7921,
+    "coreListenerPresent": false,
+    "onebotState": "connected",
+    "onebotAccountMatches": true,
+    "sentToday": 0,
+    "governanceModulePresent": false,
+    "qqMessageSent": false,
+    "scheduledTask": "AurabotMemoryCoreService",
+    "stopOnIdleEnd": true,
+    "idleDuration": "PT10M",
+    "restartOnIdle": false,
+    "stackSupervisorState": "Disabled",
+    "productionChanged": false
+  },
+  "backlog": [
+    "P2-BILI-FILTER-SHAPE: existing V1 anonymous Bilibili refresh may log a filter-shape error; V2 adapter rejects non-array comment payloads safely."
+  ]
+}

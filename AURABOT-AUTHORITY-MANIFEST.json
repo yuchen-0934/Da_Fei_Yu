@@ -22,7 +22,8 @@
     "acceptance": "PRODUCTION_ACCEPTANCE_PASS",
     "github": "GITHUB_BACKUP_VERIFIED",
     "v1Lifecycle": "V1_LIFECYCLE_CLOSED",
-    "v2": "NOT_STARTED"
+    "v2": "V2_DEVELOPMENT_STARTED",
+    "finalDelivery": "HOLD_PRODUCTION_CORE_DOWN"
   },
   "canonical": {
     "memoryCore": {
@@ -1170,5 +1171,67 @@
       "status": "GITHUB_BACKUP_VERIFIED"
     },
     "next": "Start V2-ENTRY-001 on dev; do not modify V1-R1 main or formal release tags."
+  },
+  "v2Development": {
+    "taskId": "V2-FORMAL-ENTRY-001 / V2-ENTRY-001",
+    "status": "V2_DEVELOPMENT_STARTED",
+    "scope": "Plugin dev only; no production deployment and no formal V2 tag",
+    "plugin": {
+      "branch": "dev",
+      "commit": "1ff9ccad083a85d295db46d0b7fd076346f483a9",
+      "tree": "02b9d69e7d6272fb183b028200b18275d85e44a7",
+      "version": "2.0.0-dev.1",
+      "buildId": "aurabot-v2-entry-001"
+    },
+    "frozenBaseline": {
+      "pluginMain": "fee243965d75cd40efe1d61e013ee22ede29aad8",
+      "pluginTree": "0b3f1e6a7f1562b8bd33b005ec3713a955444fad",
+      "pluginTag": "aurabot-plugin-v1-final-2026-11-29-r1",
+      "coreCommit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+      "coreTree": "2deee000e2813cdfea981faba6e8364215614bb1",
+      "coreTag": "aurabot-core-v1-final-2026-11-29"
+    },
+    "verification": {
+      "targeted": "26/26 PASS",
+      "fullUnit": "294/294 PASS",
+      "dshIntegration": "13/13 PASS",
+      "externalPreflight": "21/21 PASS",
+      "fullTotal": "328/328 PASS",
+      "browser": "ISOLATED_REAL_BROWSER_PASS",
+      "syntax": "PASS",
+      "secretScan": "NO_MATCHES",
+      "hostChanged": false,
+      "hubChanged": false,
+      "coreChanged": false,
+      "productionChanged": false
+    },
+    "report": "Reports/V2-ENTRY-001-REPORT.md",
+    "evidence": "Reports/V2-ENTRY-001-EVIDENCE.json"
+  },
+  "currentProductionRecheck": {
+    "checkedAt": "2026-11-29T14:47:20.392Z",
+    "status": "HOLD_PRODUCTION_CORE_DOWN",
+    "core": {
+      "port": 7921,
+      "listenerPresent": false,
+      "pluginAuthorityStatus": "stale",
+      "pluginAuthoritySource": "core-cache",
+      "blockedReason": "Core 暂时离线或服务异常"
+    },
+    "onebot": {
+      "state": "connected",
+      "accountMatches": true,
+      "sentToday": 0,
+      "testMessageSent": false
+    },
+    "diagnosis": {
+      "scheduledTask": "AurabotMemoryCoreService",
+      "stopOnIdleEnd": true,
+      "idleDuration": "PT10M",
+      "restartOnIdle": false,
+      "stackSupervisor": "Disabled"
+    },
+    "productionChanged": false,
+    "releaseCondition": "Owner-authorized Core recovery followed by full read-only production acceptance"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "dsh-aurabot-qq",
-  "version": "1.1.28-pre-v2-authority.1",
+  "version": "2.0.0-dev.1",
   "description": "Aurabot：住在 QQ 里的 AI 伙伴「大肥鱼」—— DeepSeek Harness 插件（经 SnowLuma / OneBot v11 接 QQ）",
   "license": "MIT",
   "private": true,
@@ -50,6 +50,8 @@
     "cordis.patch.yml",
     "README.md",
     "docs/USER-MANUAL.md",
+    "docs/V2-ENTRY-001-GOALS.md",
+    "docs/V2-MODULE-REPLACEMENT-INVENTORY.md",
     "LICENSE",
     "CHANGELOG.md"
   ],
@@ -61,5 +63,5 @@
   "engines": {
     "node": ">=22.13.0"
   },
-  "buildId": "aurabot-pre-v2-authority-001"
+  "buildId": "aurabot-v2-entry-001"
 }

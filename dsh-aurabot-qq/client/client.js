@@ -521,10 +521,11 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
       { id: 'local', label: '本地接口' },
       { id: 'modules', label: '扩展' },
       { id: 'config', label: '配置权威' },
+      { id: 'governance', label: '治理' },
       { id: 'logs', label: '日志' },
     ]
     // 内置标签页属于哪个模块：模块都没在跑就不显示这一页
-    const TAB_MODS = { voice: ['voice'], stickers: ['stickers'], imagegen: ['imagegen'], diary: ['diary'], speakup: ['speakup'], mood: ['mood', 'memory'], song: ['song'], bili: ['bili'], douyin: ['douyin'] }
+    const TAB_MODS = { voice: ['voice'], stickers: ['stickers'], imagegen: ['imagegen'], diary: ['diary'], speakup: ['speakup'], mood: ['mood', 'memory'], song: ['song'], bili: ['bili'], douyin: ['douyin'], governance: ['governance'] }
     const modOn = (st, id) => (st.modules || []).some((m) => m.id === id && m.running)
 
     // 两层导航：上面一排是分组，下面一排是这组里的页面；每组记住上次看的那页，Alt+K 查找功能
@@ -534,7 +535,7 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
       { id: 'self', label: '人设', icon: 'M12 12.5a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5zM4.5 20.5c.9-3.6 3.9-5.5 7.5-5.5s6.6 1.9 7.5 5.5', tabs: ['persona', 'group', 'speakup', 'mood'] },
       { id: 'express', label: '表达', icon: 'M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.4A8 8 0 1 1 20.5 11.5zM9 13.2s1.1 1.5 3 1.5 3-1.5 3-1.5M9.5 9.6h.01M14.5 9.6h.01', tabs: ['voice', 'stickers', 'imagegen', 'song'] },
       { id: 'platform', label: '平台', icon: 'M3.5 6.5h17v11h-17zM10.5 9.8v4.4l3.8-2.2z', tabs: ['diary', 'bili', 'douyin'] },
-      { id: 'system', label: '系统', icon: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1M15 5v4M9 10v4M17 15v4', tabs: ['connect', 'model', 'access', 'local', 'modules', 'config', 'logs'] },
+      { id: 'system', label: '系统', icon: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1M15 5v4M9 10v4M17 15v4', tabs: ['connect', 'model', 'access', 'local', 'modules', 'config', 'governance', 'logs'] },
     ]
     // 自己写的模块：名字像逛平台的放「平台」，其余放「系统」（排在「日志」前面）
     const PLATFORM_EXT = /逛|刷|B站|抖音|小红书|闲鱼|淘宝|微博|知乎|快手|触站/
@@ -544,7 +545,7 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
       overview: '首页 状态', connect: 'qq 网关 snowluma onebot 登录 工作区', persona: '人设 性格 设定 头像', access: '主人 白名单 权限 改资料',
       group: '群聊 插话 合并', model: 'ai 大模型 视觉 思考强度', voice: '语音 tts 说话 音色 edge', stickers: '表情 小黄脸 gif 商城表情',
       imagegen: '画图 图片', diary: '空间 说说 日记', speakup: '搭话 主动', mood: '心情 记忆', song: '唱歌 翻唱 rvc 点歌',
-      bili: 'b站 bilibili 视频', douyin: '抖音 短视频 私信', local: '本地 接口 sd sovits', modules: '扩展 模块 插件', config: '配置 权威 来源 保存值 有效值 迁移', logs: '日志 报错',
+      bili: 'b站 bilibili 视频', douyin: '抖音 短视频 私信', local: '本地 接口 sd sovits', modules: '扩展 模块 插件', config: '配置 权威 来源 保存值 有效值 迁移', governance: '治理 授权 撤销 审计 意图 第一人称', logs: '日志 报错',
     }
     const navIcon = (d) => h('svg', { viewBox: '0 0 24 24', 'aria-hidden': true }, h('path', { d }))
 
@@ -674,6 +675,64 @@ body[data-ds-dark-theme] .ab-root,.ab-root.ab-dark{--ab-shadow:0 1px 2px rgba(0,
               h('div', { className: 'ab-small' }, '有效：', authorityValue(meta.effectiveValue)),
               meta.runtimeValue !== undefined && JSON.stringify(meta.runtimeValue) !== JSON.stringify(meta.effectiveValue) ? h('div', { className: 'ab-small' }, '运行：', authorityValue(meta.runtimeValue)) : null,
               meta.blockedReason ? h('div', { className: 'ab-small', style: { color: 'var(--ab-warn)' } }, meta.blockedReason) : null)))))))
+    }
+    function Governance({ st, toast }) {
+      const [status, setStatus] = useState(null)
+      const [audit, setAudit] = useState([])
+      const [reason, setReason] = useState('')
+      const [ttl, setTtl] = useState(4)
+      const load = async () => {
+        const [s, a] = await Promise.all([get('/v2/governance/status'), get('/v2/governance/audit?limit=100')])
+        if (s.ok) setStatus(s)
+        else toast(s.message || '治理状态读取失败', 'err')
+        if (a.ok) setAudit(a.items || [])
+      }
+      useEffect(() => { load() }, [])
+      const mutate = async (path, body, okText) => {
+        const r = await post(path, body)
+        toast(r.ok ? okText : (r.message || r.error || '操作失败'), r.ok ? 'ok' : 'err')
+        if (r.ok) await load()
+      }
+      const observation = status?.observation || {}
+      const grant = status?.grants?.['bili.read'] || null
+      const grantActive = Boolean(grant?.enabled && Number(grant.expiresAt) > Date.now())
+      const hasRevocation = Boolean(status?.revocations?.some((item) => item.target === 'bili.read'))
+      const permissions = Object.entries(observation.permissions || {})
+      const modules = observation.modules || []
+      return h('div', { className: 'ab-grid' },
+        h(Card, { title: 'V2 治理边界', desc: '第一人称内核只能提出意图；Intent Bus 是唯一分发入口。默认拒绝，授权有期限，撤销立即使旧意图失效。外部内容一律视为不可信公开数据。' },
+          status ? h('div', { className: 'ab-kv' },
+            h('span', null, '内核'), h('span', null, status.kernel || 'first-person-v1'),
+            h('span', null, '本地 revision'), h('span', null, h('code', null, status.revision ?? '—')),
+            h('span', null, '授权 epoch'), h('span', null, status.epoch ?? '—'),
+            h('span', null, 'Core 权威'), h('span', null, (st.configAuthority?.core?.status || 'unknown') + ' · ' + (st.configAuthority?.core?.revision || '—')),
+            h('span', null, '状态'), h('span', null, status.degraded ? '降级 · Fail-Closed' : '正常')) : h(Empty, { text: '正在读取治理状态…' }),
+          status?.degraded ? h('div', { className: 'ab-note warn', style: { marginTop: 10 } }, status.error || '治理状态降级，所有行动保持拒绝。') : null),
+        h(Card, { title: '有限行动授权', desc: '首期唯一能力是匿名只读 B 站视频信息、字幕与热评；不登录、不投稿、不点赞、不获取播放流、不写记忆、不发 QQ。' },
+          h('div', { className: 'ab-kv' },
+            h('span', null, 'bili.read'), h('span', null, grantActive ? '已授权' : '默认拒绝'),
+            h('span', null, '到期时间'), h('span', null, grant?.expiresAt ? new Date(grant.expiresAt).toLocaleString() : '—'),
+            h('span', null, '并发上限'), h('span', null, '1')),
+          h(Row, { label: '授权时长', hint: '1–24 小时' }, h('input', { className: 'ab-input sm', type: 'number', min: 1, max: 24, value: ttl, onChange: (e) => setTtl(Number(e.target.value)) }), h('span', null, '小时')),
+          h(Row, { label: '原因', hint: '随授权状态持久化（最多 500 字）' }, h('input', { className: 'ab-input wide', value: reason, onChange: (e) => setReason(e.target.value), placeholder: '例如：验证匿名外部探索边界' })),
+          h('div', { className: 'ab-flex', style: { marginTop: 10 } },
+            h(Btn, { kind: 'primary', small: true, disabled: !status || status.degraded, onClick: () => mutate('/v2/governance/authority', { action: 'bili.read', enabled: true, ttlHours: ttl, expectedRevision: status.revision, reason }, '已授予限时只读授权') }, '授权 bili.read'),
+            h(Btn, { kind: 'danger', small: true, disabled: !status || (!grant?.enabled && !hasRevocation), onClick: () => { if (!confirm('立即撤销 bili.read 并中止在途请求？旧意图不会因重新授权而复活。')) return; mutate('/v2/governance/revoke', { target: 'bili.read', expectedRevision: status.revision, reason }, '已撤销并提升 epoch') } }, '立即撤销'))),
+        h('div', { className: 'ab-grid ab-g2' },
+          h(Card, { title: '权限投影', desc: '只显示权限级别，不显示主人身份或 Secret。' },
+            h('div', { className: 'ab-kv' }, h('span', null, '主人等级'), h('span', null, observation.ownerLevel || 'unknown'),
+              permissions.map(([key, value]) => h(Fragment, { key }, h('span', null, h('code', null, key)), h('span', null, value))))),
+          h(Card, { title: '行为状态', desc: 'V2 只读意图不消耗主动行为配额；未来出站行动仍须通过现有 BehaviorGate 与 OneBot 门禁。' },
+            h('div', { className: 'ab-kv' },
+              h('span', null, '主人主动'), h('span', null, observation.behavior?.ownerProactiveEnabled ? '开启' : '关闭'),
+              h('span', null, '日记发布'), h('span', null, observation.behavior?.diaryPublishEnabled ? '开启' : '关闭'),
+              h('span', null, '今日裁决'), h('span', null, observation.behavior?.totalCount ?? 'unknown'),
+              h('span', null, '活跃预留'), h('span', null, observation.behavior?.activeReservationsCount ?? 'unknown'),
+              h('span', null, '在途操作'), h('span', null, observation.behavior?.inFlight ? '是' : '无')))),
+        h(Card, { title: '模块边界', desc: 'V1 模块继续承担现有职责；只有 bili.read 首期接入 Intent Bus。' },
+          h('table', { className: 'ab-table' }, h('thead', null, h('tr', null, ['模块', '运行状态', '来源'].map((x) => h('th', { key: x }, x)))), h('tbody', null, modules.map((m) => h('tr', { key: m.id }, h('td', null, m.name || m.id), h('td', null, m.running ? '运行中' : '未运行'), h('td', null, m.builtin ? '内置' : '扩展')))))),
+        h(Card, { title: '治理审计', desc: '仅保留授权、撤销、意图裁决与结果状态；不持久化意图输入、返回正文、聊天或记忆。', right: h(Btn, { small: true, kind: 'ghost', onClick: load }, '刷新') },
+          audit.length ? h('table', { className: 'ab-table' }, h('thead', null, h('tr', null, ['时间', '事件', '行动', '结果', '原因'].map((x) => h('th', { key: x }, x)))), h('tbody', null, audit.slice().reverse().map((item) => h('tr', { key: item.auditId || item.id }, h('td', null, (item.createdAt || item.at) ? new Date(item.createdAt || item.at).toLocaleString() : '—'), h('td', null, item.kind || item.event || (item.intentId ? 'intent' : item.decision === 'granted' ? '授权' : item.decision === 'revoked' ? '撤销' : 'intent')), h('td', null, item.action || '—'), h('td', null, item.decision || item.outcome || '—'), h('td', null, item.reason || '—'))))) : h(Empty, { text: '暂无治理审计' })))
     }
     function MoodStatus({ mood }) {
       const base = Number.isFinite(Number(mood?.value)) ? Number(mood.value) : 60
@@ -2799,7 +2858,7 @@ h(Card, { title: '群里什么时候必回', desc: '被 @、有人引用回复�
       const curTab = tabs.find((t) => t.id === tab) || tabs[0]
       const body = curTab.ext ? ExtPage : {
         overview: Overview, connect: Connect, persona: Persona, access: Access, group: Group, model: Model, voice: Voice,
-        stickers: Stickers, imagegen: ImageGen, diary: Diary, speakup: SpeakUp, mood: Mood, song: Song, bili: Bili, douyin: Douyin, local: LocalApi, modules: Modules, config: ConfigAuthority, logs: Logs,
+        stickers: Stickers, imagegen: ImageGen, diary: Diary, speakup: SpeakUp, mood: Mood, song: Song, bili: Bili, douyin: Douyin, local: LocalApi, modules: Modules, config: ConfigAuthority, governance: Governance, logs: Logs,
       }[curTab.id] || Overview
       // 哪些标签有没保存的改动
       const TAB_KEYS = { connect: ['snowluma', 'botQQ'], access: ['ownerQQ', 'ownerName', 'ownerLevel', 'longTasks', 'profilePerms', 'allow'], group: ['group', 'merge', 'titleFilter'], model: ['model', 'chatModels'], voice: ['voice'], stickers: ['stickers'], imagegen: ['imageGen'], diary: ['diary'], speakup: ['speakUp'], mood: ['mood', 'memory'], song: ['song'], bili: ['bili'], douyin: ['douyin'], local: ['local'] }
