@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 const testDir = join(fileURLToPath(new URL('..', import.meta.url)), 'test')
 const files = readdirSync(testDir)
-  .filter((name) => /^test-.*\.mjs$/.test(name) && name !== 'test-compaction-e2e-dsh.mjs' && name !== 'test-external-runtime-preflight.mjs')
+  .filter((name) => /^test-.*\.mjs$/.test(name) && name !== 'test-compaction-e2e-dsh.mjs' && name !== 'test-speakup-continuity-e2e-dsh.mjs' && name !== 'test-external-runtime-preflight.mjs')
   .sort()
   .map((name) => join(testDir, name))
 

@@ -31,8 +31,9 @@ test('G2：本地单测入口排除真实 DSH 集成套件', () => {
   const pkg = JSON.parse(read('package.json'))
   const runner = read('scripts/run-unit-tests.mjs')
   assert.equal(pkg.scripts['test:unit'], 'node scripts/run-unit-tests.mjs')
-  assert.equal(pkg.scripts['test:dsh-integration'], 'node --test test/test-compaction-e2e-dsh.mjs')
+  assert.equal(pkg.scripts['test:dsh-integration'], 'node --test test/test-compaction-e2e-dsh.mjs test/test-speakup-continuity-e2e-dsh.mjs')
   assert.match(runner, /name !== 'test-compaction-e2e-dsh\.mjs'/)
+  assert.match(runner, /name !== 'test-speakup-continuity-e2e-dsh\.mjs'/)
   assert.match(read('README.md'), /DSH_MODULES_DIR/)
 })
 

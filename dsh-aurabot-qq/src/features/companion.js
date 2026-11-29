@@ -180,7 +180,7 @@ export function createMood({ getConfig, dsh, onNudge = null, behaviorContext = n
 
 // ---------------- 主动搭话 ----------------
 
-export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = null, behaviorContext = null, nudgeIntent = null }) {
+export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = null, behaviorContext = null, nudgeIntent = null, getMemory = () => null }) {
   const file = () => dataDir('speakup.json')
   const load = () => readJson(file(), () => ({ day: '', count: 0, reserved: 0, nextAt: 0, last: 0 }))
   const save = (s) => writeJson(file(), s)
@@ -199,12 +199,30 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
   const ANGLES = [
     '分享一件你今天（编也行，符合你的人设）遇到的小事或想到的东西',
     '接着你们上次聊的话题，问问后来怎么样了',
-    '想起记忆里关于对方的一件事，顺口提一句或关心一下',
+    '如果下面给出了具体长期记忆锚点，就自然提起那件事；没有锚点不要假装记得',
     '问问对方现在在干嘛、吃了没、累不累',
     '撒个娇或者吐槽一句，说你有点无聊',
     '随手发个表情包或者一句没头没尾的感慨',
     '看看现在几点，按时间说点应景的（早上、饭点、深夜）',
   ]
+  const UNANCHORED_RECALL_RE = /(?:我记得你|你还记得|你(?:上次|以前|之前|曾经)|你说过|你提过|你告诉过我|我们(?:上次|之前|以前)|还记得(?:那次|之前|上次|以前)|上次|以前|之前|曾经|还记得)/i
+  const ANCHOR_STOP_FRAGMENTS = ['主人', '对方', '朋友', '用户', '某人', '记忆', '事情', '喜欢', '讨厌', '之前', '上次', '曾经', '告诉', '说过', '提过', '觉得', '我们', '你们', '今天', '昨天', '明天', '最近', '现在', '目前', '一个', '一件', '这个', '那个', '已经', '可以', '没有', '因为', '所以', '如果', '然后']
+  function mentionsAnchor(anchor, text) {
+    const source = String(anchor || '').normalize('NFKC').toLowerCase()
+    const target = String(text || '').normalize('NFKC').toLowerCase()
+    const words = source.match(/[a-z0-9]{3,}|[\u3400-\u9fff]{2,}/g) || []
+    for (const word of words) {
+      if (target.includes(word)) return true
+      if (!/^[\u3400-\u9fff]+$/.test(word)) continue
+      for (let size = Math.min(4, word.length); size >= 2; size--) {
+        for (let i = 0; i + size <= word.length; i++) {
+          const part = word.slice(i, i + size)
+          if (!ANCHOR_STOP_FRAGMENTS.some((stop) => part.includes(stop)) && target.includes(part)) return true
+        }
+      }
+    }
+    return false
+  }
 
   async function fire(reason = '定时', { nudge = false, reservationId = null, promptOverride = '' } = {}) {
     if (busy) return { ok: false, reason: '主动搭话仍在进行中' }
@@ -246,10 +264,43 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
           customAngle = `聊聊你最近感兴趣的【${rec.topic}】`
         }
       }
+      let memoryAnchor = ''
+      if (!nudge && !promptOverride) {
+        const rec = mentalSnapshot?.recommendation
+        const query = String(hub.lastOwnerPrivateText || '').trim() || String(rec?.topic || '').trim()
+        let memory = null
+        try { memory = getMemory() } catch (error) { log.debug?.('主动搭话记忆模块不可用:', error.message) }
+        if (query && typeof memory?.recall === 'function') {
+          try {
+            const hits = await memory.recall(query.slice(0, 160), {
+              chat: { chatId: `private:${cfg.ownerQQ}`, kind: 'private', userId: String(cfg.ownerQQ) },
+              about: String(cfg.ownerQQ),
+              limit: 1,
+              where: '主动搭话寻找具体话题',
+            })
+            const hit = Array.isArray(hits) ? hits.find((item) => item) : null
+            const candidate = String((hit?.it || hit)?.text || (hit?.it || hit)?.content || '').trim()
+            if (candidate && !['主人', '对方', '朋友', '用户', '某人', '记忆', '事情'].includes(candidate)) {
+              memoryAnchor = candidate.slice(0, 300)
+              customAngle = '自然提起下面这条长期记忆锚点里的具体事情，问问近况或表达关心'
+            }
+          } catch (error) {
+            log.debug?.('主动搭话记忆锚点检索失败:', error.message)
+          }
+        }
+      }
       const toneHint = mentalSnapshot?.recommendation?.tone ? `（语气参考：${mentalSnapshot.recommendation.tone}）` : ''
+      const evidenceLines = []
+      if (!nudge && !promptOverride) {
+        if (hub.lastOwnerPrivateText) evidenceLines.push(`最近真实私聊内容：${String(hub.lastOwnerPrivateText).slice(-300)}`)
+        const rec = mentalSnapshot?.recommendation
+        if (rec?.topic && ['DRAFT_SHARE', 'PACT_CHECK'].includes(rec.action)) evidenceLines.push(`当前具体事项：${String(rec.topic).slice(0, 200)}`)
+        if (memoryAnchor) evidenceLines.push(`长期记忆锚点原文：${memoryAnchor}`)
+      }
+      const evidenceBlock = evidenceLines.length ? `\n可依据的真实上下文：\n${evidenceLines.join('\n')}\n` : ''
       const prompt = promptOverride || (nudge
         ? `【系统提醒，不是${owner}说的话】你刚才跟${owner}说「${String(hub.lastBotToOwner?.text || '').slice(-60)}」，${owner}已经 ${idle} 分钟没回了。可以轻轻追一句（比如「人呢」「睡着啦？」，或者换个话题），别催、别抱怨；觉得${owner}在忙就只回 [沉默]。`
-        : `【系统提醒，不是${owner}说的话】你已经 ${idle > 600 ? '很久' : idle + ' 分钟'}没和${owner}私聊了，想主动找${owner}说点什么。这次的由头可以是：${customAngle}。用你自己的口气，一两句就好，别用模板、别解释为什么来找${toneHint}；实在不想说就只回 [沉默]。`)
+        : `【系统提醒，不是${owner}说的话】你已经 ${idle > 600 ? '很久' : idle + ' 分钟'}没和${owner}私聊了，想主动找${owner}说点什么。这次的由头可以是：${customAngle}。${evidenceBlock}只能依据上面明确给出的真实内容接话题；如果提起记忆里的事，必须自然说到那条锚点里的具体主题，不许编造经历、约定或偏好，也不要说空泛的“我记得你”。没有可靠依据就不要走回忆式搭话，换别的由头或只回 [沉默]。用你自己的口气，一两句就好，别用模板、别解释为什么来找${toneHint}；实在不想说就只回 [沉默]。`)
       log.info(`主动搭话（${reason}）`)
 
       if (behaviorGate && !gateResId) {
@@ -272,6 +323,15 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
       if (!text || /^[【\[]?沉默[】\]]?$/.test(text)) {
         if (gateResId) behaviorGate?.commitAct({ reservationId: gateResId, source: 'speakup', success: false, error: '模型选择沉默' })
         return { ok: false, reason: '模型选择沉默' }
+      }
+      if (!nudge && !promptOverride) {
+        const rec = mentalSnapshot?.recommendation
+        const recallAnchor = memoryAnchor || (['DRAFT_SHARE', 'PACT_CHECK'].includes(rec?.action) ? String(rec?.topic || '') : '')
+        const missingAnchor = recallAnchor ? !mentionsAnchor(recallAnchor, text) : UNANCHORED_RECALL_RE.test(text)
+        if (missingAnchor) {
+          if (gateResId) behaviorGate?.commitAct({ reservationId: gateResId, source: 'speakup', success: false, error: '缺少具体记忆锚点或未提到锚点主题' })
+          return { ok: false, reason: '缺少具体记忆锚点或未提到锚点主题，选择沉默' }
+        }
       }
       return await hub.deliverProactive(`private:${cfg.ownerQQ}`, text, {
         source: 'speakup',
@@ -353,9 +413,11 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
       save(s)
 
       let delivered = false
+      let failureReason = ''
       try {
         const res = await fire('定时', { reservationId: gateRes?.reservationId })
         delivered = res?.ok !== false
+        failureReason = String(res?.reason || '')
       } catch (err) {
         delivered = false
       }
@@ -369,8 +431,9 @@ export function createSpeakUp({ getConfig, hub, log, isMuted, behaviorGate = nul
         fresh.last = Date.now()
         schedule(fresh, c)
       } else {
-        // 明确失败：释放预留额度，不增加当日消耗，轻度退避
-        fresh.nextAt = Date.now() + 5 * 60_000
+        // 明确失败：释放预留额度，不增加当日消耗；沉默按正常随机间隔退避，避免无意义重试
+        if (failureReason.includes('沉默')) schedule(fresh, c)
+        else fresh.nextAt = Date.now() + 5 * 60_000
       }
       save(fresh)
       return

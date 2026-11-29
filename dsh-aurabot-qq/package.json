@@ -15,7 +15,7 @@
   "scripts": {
     "test": "npm run test:unit && npm run test:dsh-integration && npm run test:external-preflight",
     "test:unit": "node scripts/run-unit-tests.mjs",
-    "test:dsh-integration": "node --test test/test-compaction-e2e-dsh.mjs",
+    "test:dsh-integration": "node --test test/test-compaction-e2e-dsh.mjs test/test-speakup-continuity-e2e-dsh.mjs",
     "test:external-preflight": "node --test test/test-external-runtime-preflight.mjs"
   },
   "dsh": {

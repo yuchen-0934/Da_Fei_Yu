@@ -26,6 +26,7 @@ export default {
       behaviorGate: api.behaviorGate,
       behaviorContext: api.behaviorContext,
       nudgeIntent,
+      getMemory: () => api.use('memory'),
     })
     api.every(60_000, () => speakUp.tick(), '主动搭话')
     api.route('/speakup/fire', async () => {

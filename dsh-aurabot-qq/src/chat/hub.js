@@ -29,6 +29,7 @@ import { LlmCircuitBreakersManager, CIRCUIT_BREAKER_LIMITS, TERMINATION_STATES, 
 import { defineTool, str } from '../tools/tools.js'
 import { createIdentityResolver, resolveInboundEventIdentity } from '../identity-scope.js'
 import { DELIVERY_STATUS } from '../onebot/client.js'
+import { createProactiveContinuity } from './proactive-continuity.js'
 
 export { MAX_OUTPUT_TOKENS_PER_CALL }
 
@@ -241,6 +242,14 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
   const titleFilter = createTitleFilter({ getConfig, onebot, log }) // 勾选的群里，头衔是某个词的成员（别的机器人）不理
   const groupMembers = new Map() // groupId → { at, list }  群成员（真 @ 时按名字找人，缓存 10 分钟）
   const saidElsewhere = new Map() // chatId → [{ at, text }]  别处安排她在这里发的话，下次这个聊天交给她时补进去
+  const continuityContext = new Map()
+  let proactiveContinuity = null
+  const inFlightProactive = new Set()
+  const continuityStore = () => proactiveContinuity ||= createProactiveContinuity({ filePath: dataDir('proactive-continuity.jsonl'), log })
+
+  async function waitForProactivePersistence() {
+    while (inFlightProactive.size) await Promise.allSettled([...inFlightProactive])
+  }
 
   async function membersOf(groupId) {
     const hit = groupMembers.get(groupId)
@@ -261,6 +270,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
   let lastChatAt = 0
   const lastTurnStartTimes = new Map() // chatId → 上次启动 LLM 回合的时间戳 (会话 3 秒防抖)
   let lastOwnerChatAt = 0
+  let lastOwnerPrivateText = ''
   let lastBotToOwner = { at: 0, text: '' } // 她在主人私聊里最后说的话
 
   function bump(k) {
@@ -605,6 +615,8 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
               if (t) parts.push(t)
             } catch (error) {}
           }
+          const continuity = continuityContext.get(chat.chatId)
+          if (continuity) parts.push(continuity)
           // AURABOT-LLM-CIRCUIT-BREAKERS-001: 明确静默原则指令
           parts.push('【静默与无须回复原则】遇到无须回应的分享卡片、系统噪音、纯表情或不适合回应的事件，可以直接保持沉默（调用 no_reply 工具或输出空内容），不要强行回复。')
           return parts.join('\n\n')
@@ -817,6 +829,11 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
         return null
       }
     }
+    if (deliveryState) {
+      deliveryState.sentText = Array.isArray(message)
+        ? message.filter((seg) => seg?.type === 'text').map((seg) => String(seg.data?.text || '')).join('').trim()
+        : String(message || '').trim()
+    }
     const cap = captureStore.getStore()
     if (cap) {
       cap.push({ chatId, note, message })
@@ -852,6 +869,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
         return null
       }
       recordDeliveryState(deliveryState, DELIVERY_STATUS.DELIVERED)
+      if (deliveryState) deliveryState.messageId = String(r.message_id)
       if (r.message_id !== undefined) {
         sentIds.add(String(r.message_id))
         if (sentIds.size > 500) sentIds.delete(sentIds.values().next().value)
@@ -1090,7 +1108,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
   /** 一轮回复落地：拆条、语音、表情。 */
   async function deliver(chatId, text, opts = {}) {
     const proactive = opts[PROACTIVE_SEND] === 'owner-private'
-    const noReplyResult = (reason) => ({ ok: true, noReply: true, deliveryStatus: DELIVERY_SKIPPED, reason, confirmedIndices: [] })
+    const noReplyResult = (reason) => ({ ok: true, noReply: true, deliveryStatus: DELIVERY_SKIPPED, reason, confirmedIndices: [], receipts: [] })
     // 静默回复没有出站副作用，即使回复上下文已收尾，也应明确成功而非被出站闸门误判失败。
     const initialReply = parseReply(text)
     if (initialReply.silent) {
@@ -1168,8 +1186,9 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
     const missedAt = [] // 写了 @ 却没对上群里人的名字
     const confirmed = new Set(Array.isArray(opts.confirmedIndices) ? opts.confirmedIndices : [])
     const uncertain = new Set(Array.isArray(opts.uncertainIndices) ? opts.uncertainIndices : [])
+    const receipts = []
     if (uncertain.size) {
-      return { ok: false, deliveryStatus: DELIVERY_STATUS.UNKNOWN, reason: 'DELIVERY_UNKNOWN', confirmedIndices: [...confirmed], uncertainIndices: [...uncertain], missedAt }
+      return { ok: false, deliveryStatus: DELIVERY_STATUS.UNKNOWN, reason: 'DELIVERY_UNKNOWN', confirmedIndices: [...confirmed], uncertainIndices: [...uncertain], missedAt, receipts }
     }
     const skipped = new Set()
     const shouldVerifySend = Boolean(cfg.enabled && !cfg.dryRun && !opts.simulate)
@@ -1188,7 +1207,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
         else sendRes = await sendText(chatId, it.value, replyId, missedAt, userId, proactive, itemDelivery)
       } else if (it.kind === 'sticker') sendRes = await sendSticker(chatId, it.value, replyId, userId, proactive, itemDelivery)
       else if (it.kind === 'poke') {
-        if (proactive) return { ok: false, deliveryStatus: DELIVERY_STATUS.FAILED, confirmedIndices: [...confirmed], failedIndex: i, reason: 'proactive_poke_forbidden', missedAt }
+        if (proactive) return { ok: false, deliveryStatus: DELIVERY_STATUS.FAILED, confirmedIndices: [...confirmed], failedIndex: i, reason: 'proactive_poke_forbidden', missedAt, receipts }
         if (!opts.simulate) sendRes = await pokeBack(chatId, itemDelivery)
       }
       else if (it.kind === 'image') sendRes = await sendImage(chatId, it.value, replyId, userId, proactive, itemDelivery)
@@ -1202,10 +1221,18 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
           uncertainIndices: unknown ? [i] : [],
           failedIndex: i,
           missedAt,
+          receipts,
         }
       }
       if (itemDelivery.status === DELIVERY_SKIPPED) skipped.add(i)
       confirmed.add(i)
+      receipts.push({
+        index: i,
+        kind: it.kind,
+        text: itemDelivery.sentText || (it.kind === 'text' || it.kind === 'voice' ? String(it.value || '') : ''),
+        messageId: itemDelivery.messageId || '',
+        status: itemDelivery.status,
+      })
       if (i < items.length - 1 && !opts.simulate) await sleep(bubbleDelay(items[i + 1].kind === 'text' ? items[i + 1].value : '') * mood().delay)
     }
     if (opts.simulate) return items
@@ -1230,10 +1257,11 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
       confirmedIndices: [...confirmed],
       skippedIndices: [...skipped],
       missedAt,
+      receipts,
     }
   }
 
-  async function deliverProactive(chatId, text, { source = 'speakup', reservationId = null, endocrine = null } = {}) {
+  async function deliverProactiveInner(chatId, text, { source = 'speakup', reservationId = null, endocrine = null } = {}) {
     const cfg = getConfig()
     const tgt = targetOf(chatId)
     if (!tgt || tgt.kind !== 'private' || String(tgt.id) !== String(cfg.ownerQQ)) {
@@ -1278,6 +1306,27 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
       errorMessage = error.message
     }
     const success = result?.ok === true
+    const deliveredReceipts = (result?.receipts || []).filter((receipt) => receipt.status === DELIVERY_STATUS.DELIVERED && receipt.messageId && receipt.text)
+    let continuityPersisted = deliveredReceipts.length > 0
+    let continuityError = ''
+    if (deliveredReceipts.length) {
+      try {
+        const store = continuityStore()
+        for (const receipt of deliveredReceipts) {
+          await store.recordDelivered({
+            messageId: receipt.messageId,
+            chatId,
+            source: gateSource,
+            text: receipt.text,
+            sentAt: Date.now(),
+          })
+        }
+      } catch (error) {
+        continuityPersisted = false
+        continuityError = error.message
+        log.warn('[ProactiveContinuity] 已送达但连续性账本写入失败:', error.message)
+      }
+    }
     behaviorGate.commitAct({
       reservationId: check.reservationId,
       source: gateSource,
@@ -1286,8 +1335,18 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
       error: success ? '' : errorMessage || result?.reason || '未获得真实送达回执',
     })
     return success
-      ? { ok: true, ...result }
-      : { ok: false, reason: errorMessage || result?.reason || '未获得真实送达回执' }
+      ? { ok: true, ...result, continuityPersisted, ...(continuityError ? { continuityError } : {}) }
+      : { ok: false, ...result, reason: errorMessage || result?.reason || '未获得真实送达回执', continuityPersisted, ...(continuityError ? { continuityError } : {}) }
+  }
+
+  async function deliverProactive(chatId, text, options = {}) {
+    const task = deliverProactiveInner(chatId, text, options)
+    inFlightProactive.add(task)
+    try {
+      return await task
+    } finally {
+      inFlightProactive.delete(task)
+    }
   }
 
   // ---------- 盯 DSH 会话：一轮结束就发 ----------
@@ -1377,6 +1436,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
       if (turn !== undefined && st.lastEndedTurn === turn) return
       if (turn !== undefined) st.lastEndedTurn = turn
       slowNoticeSent.delete(key)
+      continuityContext.delete(chatId)
       running.delete(chatId)
       stopTyping(key)
       const completed = d.reason && d.reason.kind === 'completed'
@@ -1692,6 +1752,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
     if (msg.userId === selfId) return
     // AURABOT-CANARY-PRELAUNCH-003: 主人私聊激活唯一回复上下文
     if (boundary.mode === 'owner-private') {
+      await waitForProactivePersistence()
       startOwnerPrivateReply(msg.chatId, msg.messageId)
     }
     // 按群头衔过滤：这条当没看见（不进群聊上下文、不触发回复，@ 她、主人命令也一样）
@@ -1918,10 +1979,13 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
     }
     logChat(msg.chatId, msg.nickname, text, msg.userId)
     lastChatAt = now
-    if (msg.kind === 'private' && msg.userId === cfg.ownerQQ) lastOwnerChatAt = now
+    if (msg.kind === 'private' && msg.userId === cfg.ownerQQ) {
+      lastOwnerChatAt = now
+      lastOwnerPrivateText = String(text || '').slice(-600)
+    }
     onActivity?.({ kind: 'in', chatId: msg.chatId, userId: msg.userId, nickname: msg.nickname, text, direct: msg.kind === 'private' || msg.mentioned || mode === 'must', owner: isOwner(cfg, msg.userId) })
 
-    enqueue({ chatId: msg.chatId, kind: msg.kind, userId: msg.userId, groupId: msg.groupId, nickname: msg.nickname }, content, msg.userId, wantsVoice(msg.text), mode, { messageId: msg.messageId })
+    enqueue({ chatId: msg.chatId, kind: msg.kind, userId: msg.userId, groupId: msg.groupId, nickname: msg.nickname }, content, msg.userId, wantsVoice(msg.text), mode, { messageId: msg.messageId, replyId: msg.replyId })
   }
 
   /** 把消息里的「[合并转发]」换成里面的聊天记录（最多 40 条，嵌套的转发不再展开）。 */
@@ -2047,12 +2111,13 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
   const running = new Set() // chatId → 这一轮还在跑（模型 / 工具还没结束，turn/end 之前）；私聊此时新消息直接 steer 进去
   const isBusy = (chatId) => busy.has(chatId) && Date.now() - busy.get(chatId) < BUSY_MAX_MS
 
-  function enqueue(chat, content, senderId, wantVoice, mode = 'must', { messageId } = {}) {
+  function enqueue(chat, content, senderId, wantVoice, mode = 'must', { messageId, replyId } = {}) {
     const m = getConfig().merge
-    const p = pending.get(chat.chatId) || { chat, texts: [], images: [], senders: new Set(), wantVoice: false, timer: null, firstAt: Date.now(), mode, count: 0, messageIds: [] }
+    const p = pending.get(chat.chatId) || { chat, texts: [], images: [], senders: new Set(), wantVoice: false, timer: null, firstAt: Date.now(), mode, count: 0, messageIds: [], replyIds: [] }
     p.chat = chat
     p.count++
     if (messageId) p.messageIds.push(String(messageId))
+    if (replyId) p.replyIds.push(String(replyId))
     if ((RANK[mode] || 3) > (RANK[p.mode] || 3)) p.mode = mode
     for (const c of content) {
       if (c.type === 'text') p.texts.push(c.text)
@@ -2097,7 +2162,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
       const query = p.texts.map((t) => t.replace(/^【私聊】[^：]*：/, '')).join('\n')
       const [first, ...rest] = [...p.senders]
       try {
-        await pushToSession(p.chat, content, first, { wantVoice: p.wantVoice, extraSenders: rest, queryText: query, steer: true, messageIds: p.messageIds })
+        await pushToSession(p.chat, content, first, { wantVoice: p.wantVoice, extraSenders: rest, queryText: query, steer: true, messageIds: p.messageIds, replyIds: p.replyIds })
       } catch (error) {
         await markSpoolDispatchUnknown(p.chat, p.messageIds, 'DSH_STEER_UNKNOWN').catch(() => {})
         bump('errors')
@@ -2134,7 +2199,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
       const [first, ...rest] = [...p.senders]
       // 私聊：检索记忆时去掉「【私聊】某某(QQ)：」这个头
       const query = p.query ?? p.texts.map((t) => t.replace(/^【私聊】[^：]*：/, '')).join('\n')
-      await pushToSession(p.chat, content, first, { wantVoice: p.wantVoice, extraSenders: rest, queryText: query, speakers: p.speakers, autoReply: p.autoReply, messageIds: p.messageIds })
+      await pushToSession(p.chat, content, first, { wantVoice: p.wantVoice, extraSenders: rest, queryText: query, speakers: p.speakers, autoReply: p.autoReply, messageIds: p.messageIds, replyIds: p.replyIds })
     } catch (error) {
       await markSpoolDispatchUnknown(p.chat, p.messageIds, 'DSH_FOLLOWUP_UNKNOWN').catch(() => {})
       release(chatId, { success: false, reason: error?.code || error?.message || 'dsh_dispatch_failed' })
@@ -2152,6 +2217,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
   /** 她这一轮说完了（或者没说）：放开，把这期间攒下的消息交给她。 */
   function release(chatId, { success = true, reason = '', spoolKeys = null } = {}) {
     clearOwnerPrivateReply(chatId)
+    continuityContext.delete(chatId)
     busy.delete(chatId)
     running.delete(chatId)
     const sid = map().chats[chatId]?.sessionId
@@ -2265,11 +2331,27 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
         log.warn('扩展模块改提示词出错：', error.message)
       }
     }
+    let claimedProactive = []
+    if (boundary.mode === 'owner-private') {
+      try {
+        claimedProactive = await continuityStore().claim(chat.chatId, opts.replyId || opts.replyIds?.find(Boolean))
+      } catch (error) {
+        log.warn('[ProactiveContinuity] 读取待补充上下文失败:', error.message)
+      }
+    }
+    const continuityBlocks = []
+    if (claimedProactive.length) {
+      const lines = claimedProactive.map((x) => `${new Date(x.sentAt).toTimeString().slice(0, 5)} 你：${String(x.text).slice(0, 500)}`)
+      continuityBlocks.push(`【assistant_said_elsewhere｜你之前主动发给主人的话，不是主人现在说的话】\n${lines.join('\n')}\n`)
+    }
     const earlier = saidElsewhere.get(chat.chatId)
     if (earlier?.length) {
       saidElsewhere.delete(chat.chatId)
       const lines = earlier.map((x) => `${new Date(x.at).toTimeString().slice(0, 5)} 你：${x.text}`)
-      content = [{ type: 'text', text: `【你之前在这个聊天里主动说过（是在别处安排下发的，这里的人都看到了）】\n${lines.join('\n')}\n` }, ...content]
+      continuityBlocks.push(`【你之前在这个聊天里主动说过（是在别处安排下发的，这里的人都看到了）】\n${lines.join('\n')}\n`)
+    }
+    if (continuityBlocks.length) {
+      continuityContext.set(chat.chatId, [continuityContext.get(chat.chatId), ...continuityBlocks].filter(Boolean).join('\n'))
     }
     // 这一轮还在跑、这句是排队给下一轮的：额外记到 pendingSenders，等上一轮 turn/end 时接过去（#90）
     const queuedNextTurn = !opts.steer && (running.has(chat.chatId) || busy.has(chat.chatId))
@@ -2289,7 +2371,21 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
     if (opts.wantVoice) st.wantVoice = true
     if (!opts.steer) st.autoReply = opts.autoReply || null
     turnState.set(key, st)
-    const admitted = await recheckImagesBeforeRequest(agent, await admit(agent, content, chat), chat)
+    const releaseProactiveClaims = async () => {
+      if (!claimedProactive.length) return
+      try {
+        await continuityStore().release(claimedProactive.map((record) => record.eventId))
+      } catch (error) {
+        log.warn('[ProactiveContinuity] 释放未消费上下文失败:', error.message)
+      }
+    }
+    let admitted
+    try {
+      admitted = await recheckImagesBeforeRequest(agent, await admit(agent, content, chat), chat)
+    } catch (error) {
+      await releaseProactiveClaims()
+      throw error
+    }
     startTyping(key, chat)
     const message = { id: randomUUID(), role: 'user', content: admitted, source: { kind: SOURCE_KIND } }
 
@@ -2319,6 +2415,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
         await agent.followup(message)
       }
     } catch (error) {
+      await releaseProactiveClaims()
       const failedKeys = new Set(incomingSpoolKeys)
       st.turnSpoolKeys = (st.turnSpoolKeys || []).filter((key) => !failedKeys.has(key))
       if (!steering) release(chat.chatId, { success: false, reason: 'DSH_DISPATCH_UNKNOWN' })
@@ -2327,6 +2424,14 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
       }
       if (!error.code) error.code = 'DSH_DISPATCH_UNKNOWN'
       throw error
+    }
+    if (claimedProactive.length) {
+      try {
+        await continuityStore().confirm(claimedProactive.map((record) => record.eventId), message.id)
+      } catch (error) {
+        log.warn('[ProactiveContinuity] 已交给 DSH 但消费状态写入失败:', error.message)
+        await releaseProactiveClaims()
+      }
     }
     try {
       if (dsh.sessions && typeof dsh.sessions.flush === 'function') await dsh.sessions.flush(agent.session)
@@ -2423,6 +2528,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
     Promise.resolve(reg?.archiveSession?.(e.sessionId)).catch((error) => log.debug('归档会话失败：', error.message))
     stopTyping(sessionKey(e.sessionId))
     running.delete(chatId)
+    continuityContext.delete(chatId)
     busy.delete(chatId)
     clearOwnerPrivateReply(chatId)
     sessionToChat.delete(sessionKey(e.sessionId))
@@ -2447,6 +2553,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
       }
       stopTyping(sessionKey(e.sessionId))
       running.delete(chatId)
+      continuityContext.delete(chatId)
       busy.delete(chatId)
       clearOwnerPrivateReply(chatId)
       sessionToChat.delete(sessionKey(e.sessionId))
@@ -2541,6 +2648,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
     stats: () => ({ ...stats }),
     get lastChatAt() { return lastChatAt },
     get lastOwnerChatAt() { return lastOwnerChatAt },
+    get lastOwnerPrivateText() { return lastOwnerPrivateText },
     get lastBotToOwner() { return lastBotToOwner },
     get selfId() { return selfId },
     groupNames,
@@ -2595,12 +2703,14 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
 
       const combinedTexts = []
       const messageIds = []
+      const replyIds = []
       let lastMid = ''
       for (const e of ownerEntries) {
         const raw = e.raw_event || {}
         const msg = { ...parseMessageEvent(raw, selfId, { faceName: faces.nameOf }), ...resolveInboundEventIdentity(raw, resolveIdentityScope).requester }
         const text = msg.text || ''
         if (text) combinedTexts.push(text)
+        if (msg.replyId) replyIds.push(String(msg.replyId))
         if (e.message_id) messageIds.push(String(e.message_id))
         lastMid = String(e.message_id || lastMid)
       }
@@ -2615,10 +2725,12 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
       startOwnerPrivateReply(chatId, lastMid)
       lastChatAt = Date.now()
       lastOwnerChatAt = Date.now()
+      lastOwnerPrivateText = combinedTexts.join('\n').slice(-600)
 
       await this.pushToSession({ chatId, kind: 'private', userId: ownerQQ }, content, ownerQQ, {
         queryText: combinedTexts.join('\n'),
         messageIds,
+        replyIds,
       })
     },
     // AURABOT-INBOUND-CONTINUITY-002: 启动时恢复 Spool 中尚未消费完成的 pending 记录

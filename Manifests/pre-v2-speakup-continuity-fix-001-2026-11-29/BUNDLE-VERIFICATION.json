@@ -1,0 +1,26 @@
+{
+  "taskId": "PRE-V2-SPEAKUP-CONTINUITY-FIX-001",
+  "component": "dsh-aurabot-qq",
+  "commit": "97455ac2abaefe8778aaea578bcb8a9472141f2e",
+  "tree": "68b561cfb4a0028cf4356bd761b8a0db8d683a00",
+  "bundlePath": "D:/DaFeiYu/Backups/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-20261129/bundles/dsh-aurabot-qq-pre-v2-speakup-continuity-fix-001-2026-11-29.bundle",
+  "bundleBytes": 1667723,
+  "bundleSha256": "8a1f801ac58c0f2686dcbaf6aa2071c79063920b182f2a5cc40fa5459ede393d",
+  "includedRefs": {
+    "heads": 12,
+    "tags": 14,
+    "total": 26,
+    "stash": false,
+    "worktreePseudoRefs": false
+  },
+  "devCommitCount": 37,
+  "mainCommitCount": 19,
+  "bundleVerify": "PASS",
+  "independentRestore": "PASS",
+  "restoredCommit": "97455ac2abaefe8778aaea578bcb8a9472141f2e",
+  "restoredTree": "68b561cfb4a0028cf4356bd761b8a0db8d683a00",
+  "gitFsck": "PASS",
+  "restoredWorktreeClean": true,
+  "restoredFocusedTests": "27 PASS, 0 FAIL",
+  "temporaryRestoreCleanup": "PASS"
+}
