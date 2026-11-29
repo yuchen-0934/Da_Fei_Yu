@@ -745,8 +745,14 @@
     "taskId": "V1-FINALIZATION-AND-DEPLOYMENT-001",
     "sealDate": "2026-11-29",
     "authorityVersion": "AURABOT-V1-FINAL-2026-11-29",
-    "verdict": "PASS_WITH_BACKLOG",
+    "verdict": "HOLD",
+    "gitAndGithubSealVerdict": "PASS_WITH_BACKLOG",
+    "productionDeployVerdict": "HOLD_ROLLED_BACK_TO_PRE_V2_AUTHORITY",
     "prereqReport": "Reports/V1-INTEGRATION-REVIEW-001-REPORT.md",
+    "reports": {
+      "finalSeal": "Reports/V1-FINAL-SEAL-001-REPORT.md",
+      "productionDeploy": "Reports/V1-PRODUCTION-DEPLOY-001-REPORT.md"
+    },
     "manifestGovernance": {
       "localAuthoritativeRecord": "D:/DaFeiYu/AURABOT-AUTHORITY-MANIFEST.json",
       "githubBackupMirror": "D:/DaFeiYu/Source-Code/DaFeiYu-Monorepo/AURABOT-AUTHORITY-MANIFEST.json",
@@ -755,8 +761,10 @@
     "statuses": {
       "v1FinalSeal": "V1_FINAL_SEALED",
       "mainPromotion": "V1_MAIN_PROMOTED",
-      "githubBackup": "PENDING_PUSH_VERIFICATION",
-      "productionDeployment": "PENDING_PREFLIGHT_AND_SWITCH"
+      "githubBackup": "GITHUB_BACKUP_VERIFIED",
+      "productionDeployment": "HOLD_ROLLED_BACK",
+      "productionAcceptance": "HOLD_P0_RESILIENT_CONFIG_PASSTHROUGH_MISSING",
+      "authorityBaseline": "NOT_ESTABLISHED_PENDING_R1_FIX"
     },
     "components": {
       "qqPlugin": {
@@ -767,6 +775,7 @@
         "devCommit": "97455ac2abaefe8778aaea578bcb8a9472141f2e",
         "tree": "68b561cfb4a0028cf4356bd761b8a0db8d683a00",
         "tag": "aurabot-plugin-v1-final-2026-11-29",
+        "tagObjectSha": "f63ced4da61d88a5b3182fea084dc937c78c96a7",
         "previousMain": "64fb7c23a7ad9b4c3f166333a3b2d104bef18834",
         "ffOnlyPromotion": true,
         "bundlePath": "D:/DaFeiYu/Backups/V1-FINAL-SEAL-20261129/bundles/dsh-aurabot-qq-v1-final-2026-11-29.bundle",
@@ -785,6 +794,7 @@
         "devCommit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
         "tree": "2deee000e2813cdfea981faba6e8364215614bb1",
         "tag": "aurabot-core-v1-final-2026-11-29",
+        "tagObjectSha": "3cd995ab1e880ab363060739ee4cf848a21a247d",
         "previousMain": "74359b052a24f359c5d8833b859c960cfa559b9a",
         "ffOnlyPromotion": true,
         "bundlePath": "D:/DaFeiYu/Backups/V1-FINAL-SEAL-20261129/bundles/memory-core-r3-v1-final-2026-11-29.bundle",
@@ -800,8 +810,74 @@
       "repository": "https://github.com/yuchen-0934/Da_Fei_Yu.git",
       "visibility": "PRIVATE",
       "branch": "main",
+      "v1SealPushCommit": "8ee548ae6be5a1ff3a993ee532a895dfc0cef6df",
       "pluginSubtreeTree": "68b561cfb4a0028cf4356bd761b8a0db8d683a00",
       "coreSubtreeTree": "2deee000e2813cdfea981faba6e8364215614bb1"
+    }
+  },
+  "productionDeployment": {
+    "taskId": "V1-FINALIZATION-AND-DEPLOYMENT-001",
+    "date": "2026-11-29",
+    "verdict": "HOLD",
+    "outcome": "ROLLED_BACK_TO_PRE_V2_AUTHORITY_HEALTHY",
+    "report": "Reports/V1-PRODUCTION-DEPLOY-001-REPORT.md",
+    "preDeployBackup": {
+      "dir": "D:/DaFeiYu/Backups/V1-FINAL-SEAL-20261129/prod-pre-deploy",
+      "manifest": "D:/DaFeiYu/Backups/V1-FINAL-SEAL-20261129/prod-pre-deploy/BACKUP-MANIFEST.json",
+      "trackedFiles": 18,
+      "dbIntegrity": "ok",
+      "foreignKeyViolations": 0,
+      "counts": {
+        "memories": 20,
+        "activeMemories": 19,
+        "episodes": 70,
+        "proposalsPending": 10,
+        "persons": 2,
+        "evidence": 47,
+        "audit": 1456
+      }
+    },
+    "stagedReleases": {
+      "plugin": {
+        "path": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-v1-final-20261129",
+        "sourceFileCount": 170,
+        "releaseFileCount": 171,
+        "releaseSha256": "a461362e9aca3ca8fc9f4a59d97baad8e9cc06143c1d723e6b47ea2a5c9181d4",
+        "jsSyntaxChecked": 147
+      },
+      "core": {
+        "path": "D:/DaFeiYu/Runtime/releases/memory-core-r3-v1-final-20261129",
+        "sourceFileCount": 96,
+        "releaseFileCount": 97,
+        "releaseSha256": "a5d9efd981308f6077b18159a9649f754d2a81bf41f54c619f9848bf7d14e859",
+        "jsSyntaxChecked": 83
+      }
+    },
+    "blocker": {
+      "severity": "P0",
+      "file": "dsh-aurabot-qq/src/features/offline/resilient-client.mjs",
+      "lines": "964-975",
+      "summary": "createResilientClient passthrough set omits getConfig and updateConfig when memory.resilient !== false; host.js refreshCorePolicy sees missing client.getConfig and enters failClosedCoreConfig with ownerQQ=\"\"",
+      "coreUpgradeObservation": "Memory Core V1 upgrade succeeded cleanly (PID 4036, 127.0.0.1:7921, GET /v1/config HTTP 200)"
+    },
+    "rollbackVerification": {
+      "targetRelease": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128",
+      "corePid": 3684,
+      "coreListen": "127.0.0.1:7921",
+      "coreP0Integrity": true,
+      "coreCounts": {
+        "memories": 19,
+        "episodes": 70
+      },
+      "webPid": 28056,
+      "webListen": "127.0.0.1:43121",
+      "snowlumaPid": 24444,
+      "onebotState": "connected",
+      "hasOwnerQQ": true,
+      "ownerProactiveEnabled": true,
+      "diaryPublishEnabled": true,
+      "diaryVisibility": "self",
+      "proactiveQqTestMessageSent": false
     }
   }
 }
