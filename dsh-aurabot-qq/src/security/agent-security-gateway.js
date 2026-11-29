@@ -11,7 +11,8 @@
 
 import { isAbsolute, normalize, relative, resolve } from 'node:path'
 import { realpathSync, existsSync, statSync } from 'node:fs'
-import { isOwner } from '../chat/access.js'
+import { isOwner, checkAllowed } from '../chat/access.js'
+import { authorizeCommandContext, getCommandDefinition, parseCommand } from '../chat/commands.js'
 import { redact, registerSecret } from '../core/redact.js'
 import { isDangerousCommand } from './danger.js'
 
@@ -94,8 +95,10 @@ export class AgentSecurityGateway {
       sourceTrust = TRUST_LEVELS.UNTRUSTED
     }
 
+    const access = kind === 'system' ? { allowed: true } : checkAllowed(c, msg)
     return {
       requesterId: userId,
+      userId,
       channel: kind,
       messageType: kind,
       groupId,
@@ -106,6 +109,7 @@ export class AgentSecurityGateway {
       isOwner: authenticatedRole === ROLES.OWNER,
       isPrivateChat: kind === 'private',
       isGroupChat: kind === 'group',
+      groupAllowed: kind === 'group' ? access.allowed : null,
     }
   }
 
@@ -176,47 +180,32 @@ export class AgentSecurityGateway {
    * 5. 统一 Command ACL
    */
   authorizeCommand(context, command) {
-    let cmd = command
-    if (typeof cmd === 'string') {
-      const trimmed = cmd.trim()
-      const match = trimmed.match(/^[/／]([a-zA-Z0-9_\u4e00-\u9fa5-]+)(?:\s+(.*))?$/s)
-      if (!match) return { isCommand: false, allowed: true }
-      cmd = { name: match[1].toLowerCase(), raw: cmd }
-    }
-    if (!cmd || !cmd.name) return { isCommand: false, allowed: true }
-
-    const cmdName = cmd.name.toLowerCase()
-    const isOwnerUser = context.authenticatedRole === ROLES.OWNER
-    const isPrivate = context.channel === 'private'
-
-    // 管理命令白名单与权限表
-    const OWNER_ONLY_COMMANDS = new Set([
-      'reset', 'on', 'off', 'silent', 'active', 'model', 'proposals',
-      'proposal', 'approve', 'merge', 'keep', 'reject', 'track', 'drafts', 'draft',
-      'remember', 'forget', 'forget-status', 'forget-cancel', 'forget-retry', 'switch', '重开', '重置',
-    ])
-
-    if (OWNER_ONLY_COMMANDS.has(cmdName)) {
-      if (!isOwnerUser || !isPrivate) {
-        this.recordAudit({
-          action: 'command_acl',
-          decision: 'DENY',
-          context,
-          detail: `非主人或非私聊试图执行管理命令 /${cmdName}`,
-        })
-        const reason = `权限不足：命令 [/${cmdName}] 仅允许主人在私聊会话中执行。`
-        return {
-          isCommand: true,
-          allowed: false,
-          intercept: true,
-          command: cmdName,
-          reason,
-          message: reason,
-        }
+    const parsed = typeof command === 'string' ? parseCommand(command) : command
+    if (!parsed?.name) return { isCommand: false, allowed: true }
+    const cmdName = String(parsed.name).toLowerCase()
+    const def = getCommandDefinition(cmdName) || { name: cmdName, permission: 'owner', scope: 'any', availability: 'active' }
+    const decision = authorizeCommandContext(def, {
+      ...context,
+      isOwner: context.isOwner === true || context.authenticatedRole === ROLES.OWNER,
+    })
+    if (!decision.allowed) {
+      this.recordAudit({
+        action: 'command_acl',
+        decision: 'DENY',
+        context,
+        detail: `命令 /${cmdName} 被权限或会话范围规则拒绝：${decision.reason}`,
+      })
+      return {
+        isCommand: true,
+        allowed: false,
+        intercept: true,
+        command: cmdName,
+        name: cmdName,
+        reason: decision.reason,
+        message: decision.reason,
       }
     }
-
-    return { isCommand: true, allowed: true, name: cmdName }
+    return { isCommand: true, allowed: true, name: cmdName, command: cmdName }
   }
 
   /**

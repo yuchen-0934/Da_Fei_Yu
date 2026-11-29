@@ -444,6 +444,23 @@ export function apply(ctx, config = {}) {
   }
 
   // 心智快照刷新节流：主人连续发消息时避免每条都打 5 个 Core 接口
+  function commandRuntimeSnapshot(chatId) {
+    let budget = {}
+    try { budget = hub?.circuitBreakers?.budgetLedger?.getUsage?.() || {} } catch { budget = {} }
+    return {
+      core: coreState,
+      loginOk,
+      enabled: getConfig().enabled,
+      muteUntil: mutes.until(chatId),
+      model: getConfig().model,
+      defaultModel: defaultModel(ctx, { model: {} }),
+      budget,
+    }
+  }
+  function commandCoreMood() {
+    try { return behaviorContext?.peek?.()?.mental || null } catch { return null }
+  }
+
   let lastBehaviorRefreshAt = 0
   hub = createHub({
     localApi: local,
@@ -474,7 +491,7 @@ export function apply(ctx, config = {}) {
       const cmd = parseCommand(msg.text, mods.commands())
       if (!cmd) return null
       if (cmd.ext) return String((await cmd.ext.run(cmd.arg, msg)) ?? '')
-      const result = await runCommand(cmd, msg, { getConfig, setConfig, updateCoreConfig: (patchOrBuilder) => updateCoreBusinessConfig(patchOrBuilder), mutes, hub, mood: use('mood'), memory: use('memory'), qzone: use('diary'), song: use('song'), listModels, defaultModel: () => defaultModel(ctx, { model: {} }), extraCommands: mods.commands() })
+      const result = await runCommand(cmd, msg, { getConfig, setConfig, updateCoreConfig: (patchOrBuilder) => updateCoreBusinessConfig(patchOrBuilder), mutes, hub, memory: use('memory'), qzone: use('diary'), song: use('song'), listModels, defaultModel: () => defaultModel(ctx, { model: {} }), runtimeSnapshot: () => commandRuntimeSnapshot(msg.chatId), coreMood: commandCoreMood, extraCommands: mods.commands() })
       // 控制指令（/track pause、/silent 等）会改变主动行为前提，立即让行为上下文失效
       try { behaviorContext?.invalidate?.() } catch (error) {}
       return result

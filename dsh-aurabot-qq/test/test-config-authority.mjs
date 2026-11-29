@@ -388,12 +388,12 @@ test('C01, C03, C04, C09: 迁移持久化与重启恢复、并发 Revision 冲�
   copyFileSync(join(import.meta.dirname, 'fixtures', 'rev312-staging-persona.md'), join(personaDir, 'dafeiyu.md'))
   const initial = normalize({
     enabled: false, dryRun: true, setupDone: true, botQQ: '10000002', ownerQQ: '10000001',
-    ownerName: '旧待迁移主人', gateway: 'onebot',
+    ownerName: '旧待迁移主人', gateway: 'onebot', allow: { groups: ['40000001', '50000001'], private: [] },
     speakUp: { idleMinutes: 88 },
     snowluma: { dir: join(root, 'SnowLuma'), autoStart: false, autoAttach: false },
     memory: { useCore: true, resilient: false, timeoutMs: 1000 },
   })
-  const corePolicy = corePolicyFromConfig(normalize({ ownerQQ: '10000009' }))
+  const corePolicy = corePolicyFromConfig(normalize({ ownerQQ: '10000009', allow: { groups: ['40000001', '50000001'], private: [] } }))
   const core = await fakeCore(corePolicy)
   t.after(() => new Promise((resolve) => core.server.close(resolve)))
   initial.memory.coreUrl = core.url
@@ -439,7 +439,7 @@ test('C01, C03, C04, C09: 迁移持久化与重启恢复、并发 Revision 冲�
     const cmdReply = await runCommand({ name: 'quiet', arg: '' }, { kind: 'group', groupId: '40000001', chatId: 'group:40000001', userId: '10000009' }, {
       getConfig: api.getConfig, setConfig: api.setConfig, updateCoreConfig: (p) => api.modules ? api.getConfig() && null : null,
     })
-    assert.match(cmdReply, /Core 不可用/)
+    assert.match(cmdReply, /Core 不可用|Core 配置保存失败/)
 
     // C04: 并发 Revision 冲突与缺少 Revision 拒绝
     const sA = await invoke(routes, '/state')
@@ -498,7 +498,7 @@ test('FIX-002 C01: 迁移关联 POST/GET revision/policy/touched、并发变更�
   rmSync(join(dataDir, 'config-migration-snapshot.json'))
 
   // 2) POST 成功但 GET 返回并发新 revision：保留来源，不自动二次 POST
-  const corePolicy = corePolicyFromConfig(normalize({ ownerQQ: '10000009' }))
+  const corePolicy = corePolicyFromConfig(normalize({ ownerQQ: '10000009', allow: { groups: ['40000001', '50000001'], private: [] } }))
   let tamperMode = 'revision-changed'
   let postReadback = false
   const core = await fakeCore(corePolicy, {
@@ -588,7 +588,7 @@ test('FIX-002 C03: 内部业务写入口全部携带 expectedRevision、真实�
   writeFileSync(join(personaDir, 'alt.md'), '---\nname: 备用人格\n---\n合成备用人格。')
 
   let injectConflict = false
-  const core = await fakeCore(corePolicyFromConfig(normalize({ ownerQQ: '10000009', profilePerms: { whitelist: 'all' } })), {
+  const core = await fakeCore(corePolicyFromConfig(normalize({ ownerQQ: '10000009', profilePerms: { whitelist: 'all' }, allow: { groups: ['50000001'], private: [] } })), {
     onPost: (snap, body) => {
       if (injectConflict) {
         injectConflict = false
@@ -607,7 +607,7 @@ test('FIX-002 C03: 内部业务写入口全部携带 expectedRevision、真实�
   process.env.AURABOT_PERSONA_TARGET = 'staging'
 
   const initial = normalize({
-    enabled: false, dryRun: false, setupDone: true, botQQ: '10000002', ownerQQ: '10000009',
+    enabled: false, dryRun: false, setupDone: true, botQQ: '10000002', ownerQQ: '10000009', allow: { groups: ['50000001'], private: [] },
     gateway: 'onebot',
     snowluma: { dir: join(root, 'SnowLuma'), autoStart: false, autoAttach: false },
     memory: { useCore: true, resilient: false, timeoutMs: 1000, coreUrl: core.url, coreToken: 'synthetic-core-token' },

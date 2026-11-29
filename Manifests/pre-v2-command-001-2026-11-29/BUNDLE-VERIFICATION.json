@@ -1,0 +1,25 @@
+{
+  "taskId": "PRE-V2-COMMAND-001",
+  "component": "dsh-aurabot-qq",
+  "commit": "6b60732d683a901e1911f39ff4f31df4f0c22d02",
+  "tree": "8c547bd321b187c18fc10e3688e3f43d2e13b4d8",
+  "bundlePath": "D:/DaFeiYu/Backups/PRE-V2-COMMAND-001-20261129/bundles/dsh-aurabot-qq-pre-v2-command-001-2026-11-29.bundle",
+  "bundleBytes": 1649492,
+  "bundleSha256": "0844cf915c8e5a20176a8fce5fecd38832af54c0593b5eb0216ac387943ac1b1",
+  "includedRefs": {
+    "heads": 12,
+    "tags": 14,
+    "total": 26,
+    "stash": false,
+    "worktreePseudoRefs": false
+  },
+  "devCommitCount": 36,
+  "mainCommitCount": 19,
+  "bundleVerify": "PASS",
+  "independentRestore": "PASS",
+  "restoredCommit": "6b60732d683a901e1911f39ff4f31df4f0c22d02",
+  "restoredTree": "8c547bd321b187c18fc10e3688e3f43d2e13b4d8",
+  "gitFsck": "PASS",
+  "restoredWorktreeClean": true,
+  "restoredFocusedTests": "8 PASS, 0 FAIL"
+}

@@ -212,7 +212,13 @@
     ],
     "productionEvidence": {
       "processesUnchanged": true,
-      "processIds": [6328, 26728, 27728, 28432, 13216],
+      "processIds": [
+        6328,
+        26728,
+        27728,
+        28432,
+        13216
+      ],
       "processCreationTimesUnchanged": true,
       "junctionTargetsUnchanged": true,
       "pluginReleaseTarget": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128",
@@ -236,6 +242,141 @@
       "productionUnchanged": "PASS",
       "worktreesClean": "PASS"
     }
+  },
+  "commandSystemConsolidation": {
+    "taskId": "PRE-V2-COMMAND-001",
+    "date": "2026-11-29",
+    "verdict": "PASS",
+    "candidateOnly": true,
+    "productionDeploymentStatus": "UNCHANGED",
+    "currentStatus": "COMMAND_SYSTEM_IMPLEMENTED_AND_VERIFIED",
+    "targetStatus": "COMMAND_SYSTEM_CLEANED_AND_VERIFIED",
+    "pluginOnly": true,
+    "coreChanges": false,
+    "statuses": {
+      "inventory": "COMMAND_INVENTORY_COMPLETE",
+      "registry": "COMMAND_REGISTRY_UNIFIED",
+      "identity": "CORE_PROJECTED_OWNER_IDENTITY",
+      "permissions": "OWNER_AND_SCOPE_ACL_ENFORCED",
+      "coreWrites": "CORE_AUTHORITY_ONLY",
+      "tests": "TEST_VERIFIED",
+      "independentReview": "PASS",
+      "git": "GIT_COMMITTED",
+      "bundleRestore": "BUNDLE_RESTORE_VERIFIED",
+      "githubBackup": "PENDING",
+      "githubVerification": "PENDING",
+      "worktrees": "PENDING",
+      "production": "NO_PRODUCTION_CHANGES"
+    },
+    "baseline": {
+      "qqPluginCommit": "0ea4b6f7869ae77fba26dae2a11d272fdebef906",
+      "qqPluginTree": "08a1833e3e913df381dc6301d878f1a568934282",
+      "memoryCoreCommit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+      "memoryCoreTree": "2deee000e2813cdfea981faba6e8364215614bb1"
+    },
+    "candidate": {
+      "qqPlugin": {
+        "repository": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/dsh-aurabot-qq",
+        "branch": "dev",
+        "commit": "6b60732d683a901e1911f39ff4f31df4f0c22d02",
+        "tree": "8c547bd321b187c18fc10e3688e3f43d2e13b4d8",
+        "bundlePath": "D:/DaFeiYu/Backups/PRE-V2-COMMAND-001-20261129/bundles/dsh-aurabot-qq-pre-v2-command-001-2026-11-29.bundle",
+        "bundleSha256": "0844cf915c8e5a20176a8fce5fecd38832af54c0593b5eb0216ac387943ac1b1",
+        "bundleBytes": 1649492,
+        "bundleRefs": 26,
+        "bundleTags": 14,
+        "devCommitCount": 36,
+        "mainCommitCount": 19,
+        "bundleVerify": "PASS",
+        "independentRestore": "PASS",
+        "restoredFocusedTests": "8 PASS, 0 FAIL",
+        "gitFsck": "PASS"
+      },
+      "memoryCore": {
+        "branch": "dev",
+        "commit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+        "tree": "2deee000e2813cdfea981faba6e8364215614bb1",
+        "changed": false
+      }
+    },
+    "commands": {
+      "active": [
+        "help",
+        "status",
+        "health",
+        "on",
+        "off",
+        "silent",
+        "active",
+        "quiet",
+        "chatty",
+        "normal",
+        "model",
+        "budget",
+        "unlock-budget",
+        "mood",
+        "sing",
+        "diary",
+        "remember",
+        "forget",
+        "forget-status",
+        "forget-cancel",
+        "forget-retry",
+        "track",
+        "drafts",
+        "draft"
+      ],
+      "retired": [
+        "proposals",
+        "proposal",
+        "approve",
+        "merge",
+        "keep",
+        "reject",
+        "reset"
+      ],
+      "groupOnly": [
+        "quiet",
+        "chatty",
+        "normal"
+      ],
+      "ownerPrivateOnly": [
+        "forget",
+        "forget-status",
+        "forget-cancel",
+        "forget-retry",
+        "track",
+        "drafts",
+        "draft"
+      ]
+    },
+    "verification": {
+      "unitTests": "230 PASS, 0 FAIL",
+      "dshIntegrationTests": "12 PASS, 0 FAIL",
+      "externalPreflightTests": "21 PASS, 0 FAIL",
+      "focusedCommandTests": "8 PASS, 0 FAIL",
+      "forgetRetryTests": "12 PASS, 0 FAIL",
+      "forgetCommandEntryTests": "10 PASS, 0 FAIL",
+      "forgetCoreE2ETests": "7 PASS, 0 FAIL",
+      "independentReview": "PASS",
+      "bundleRestoreFocusedTests": "8 PASS, 0 FAIL",
+      "diffCheck": "PASS"
+    },
+    "acceptanceBoundaries": {
+      "productionConfigChange": false,
+      "productionServiceRestart": false,
+      "productionDatabaseOrSpoolChange": false,
+      "productionQqMessageSent": false,
+      "credentialRotation": false,
+      "componentMainChange": false,
+      "forcePushOrHistoryRewrite": false,
+      "secondCanonicalRepository": false,
+      "longLivedWorktree": false,
+      "memoryCoreChange": false,
+      "v2Started": false,
+      "intentBusStarted": false
+    },
+    "report": "D:/DaFeiYu/Reports/PRE-V2-COMMAND-001-REPORT.md"
   },
   "productionReconciliation": {
     "pluginPreviousRelease": "dsh-aurabot-qq-1.1.28-capability-restore.2",

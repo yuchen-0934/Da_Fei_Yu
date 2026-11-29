@@ -1,0 +1,31 @@
+{
+  "taskId": "PRE-V2-COMMAND-001",
+  "capturedAt": "2026-11-29",
+  "productionChanged": false,
+  "processes": [
+    { "id": 6328, "name": "node", "createdUnixMs": 1795867306269 },
+    { "id": 26728, "name": "node", "createdUnixMs": 1795867292638 },
+    { "id": 27728, "name": "node", "createdUnixMs": 1795881944610 },
+    { "id": 28432, "name": "node", "createdUnixMs": 1795881945511 },
+    { "id": 13216, "name": "QQ", "createdUnixMs": 1795775749935 }
+  ],
+  "processIdsAndCreationTimesMatchSealedBaseline": true,
+  "junctions": [
+    {
+      "path": "D:/DaFeiYu/Runtime/DSH-Prod/dsh-home/profiles/web/node_modules/dsh-aurabot-qq",
+      "type": "Junction",
+      "target": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128"
+    },
+    {
+      "path": "D:/DSH/DSH-Home/profiles/desktop/node_modules/dsh-aurabot-qq",
+      "type": "Junction",
+      "target": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128"
+    }
+  ],
+  "junctionTargetsMatchSealedBaseline": true,
+  "productionConfigOrHomeWrite": false,
+  "productionDatabaseOrSpoolWrite": false,
+  "serviceRestart": false,
+  "realQqWrite": false,
+  "credentialRotation": false
+}

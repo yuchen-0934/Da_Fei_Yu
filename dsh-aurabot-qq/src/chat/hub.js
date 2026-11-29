@@ -1697,41 +1697,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
     // 按群头衔过滤：这条当没看见（不进群聊上下文、不触发回复，@ 她、主人命令也一样）
     if (msg.kind === 'group' && await titleFilter.shouldIgnore(event)) return
 
-    // AURABOT-LLM-CIRCUIT-BREAKERS-001: Pre-LLM Filter 轻量入口过滤（分享卡片/纯表情/被动冷却/主动限频）
-    const preCheck = circuitBreakers.preLlmFilter.filter(msg, event, {
-      cfg,
-      wakeWords: policyFor(cfg.group, cfg.group?.overrides, msg.groupId)?.wakeWords || ['大肥鱼', '肥鱼'],
-    })
-    if (!preCheck.pass) {
-      log.info(`[PreLlmFilter] 入口过滤拦截 (${preCheck.reason}): ${msg.chatId}，LLM 请求次数: 0`)
-      return
-    }
-
-    // 全局推理预算硬熔断只读静默模式检查（允许主人私聊命令解锁或安全查询）
-    if (circuitBreakers.budgetLedger.state.isReadOnlyMode && !isOwner(cfg, msg.userId)) {
-      log.warn(`[ReasoningBudget] 全局推理预算超限处于只读静默模式，拒绝入站交互`)
-      return
-    }
-
-    bump('received')
-    const now = Date.now()
-
-    // 群里的每条消息都记进缓冲（给上下文和「群里在不在聊」用）
-    let groupEntry = null
-    if (msg.kind === 'group') {
-      const buf = groupBuf.get(msg.groupId) || []
-      groupEntry = { t: now, uid: msg.userId, nick: msg.nickname, text: msg.text, at: msg.mentioned, mid: msg.messageId, direct: false, replyId: msg.replyId }
-      buf.push(groupEntry)
-      while (buf.length > 40) buf.shift()
-      groupBuf.set(msg.groupId, buf)
-    }
-
     const allowed = checkAllowed(cfg, msg)
-    // 偷表情：只从白名单里的会话偷
-    if (allowed.allowed && msg.stickers.length && cfg.stickers.collect) {
-      const okSrc = msg.kind === 'group' ? cfg.stickers.fromGroups : cfg.stickers.fromPrivate
-      if (okSrc) for (const s of msg.stickers) stickers.collect(s, msg.chatId).then((r) => { if (!r.ok) log.debug('没收这张表情：', r.reason) }).catch(() => {})
-    }
     if (!allowed.allowed) {
       log.debug(`忽略 ${msg.chatId}（${allowed.reason}）`)
       return
@@ -1763,11 +1729,8 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
         return
       }
     }
-    // 最近发来的图片 / 表情记几张（「把刚才那张存下来」时用）
-    if (msg.stickers.length || msg.images.length) {
-      recentMedia.remember(msg.chatId, [...msg.stickers, ...msg.images].map((seg) => ({ seg, userId: msg.userId, sticker: msg.stickers.includes(seg) })))
-    }
-    // 主人命令（/silent /active …）：总开关关着也处理，回复直接发
+
+    // 主人命令：先于普通消息过滤、预算静默、总开关和静音，回复直接发
     if (onCommand && isOwner(cfg, msg.userId) && /^\s*[/／]/.test(msg.text)) {
       const spoolKey = `${msg.kind}:${msg.kind === 'group' ? msg.groupId : msg.userId}:${msg.messageId}`
       try {
@@ -1792,6 +1755,7 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
         return
       }
     }
+
     if (!getConfig().enabled) {
       log.info(`总开关关着，收到 ${msg.chatId} 的消息但不处理：${msg.text.slice(0, 30)}`)
       return
@@ -1801,6 +1765,46 @@ export function createHub({ dsh, getConfig, log, onebot, stickers, tts, buildToo
       log.debug(`${msg.chatId}：主人让她闭嘴中，不回`)
       logChat(msg.chatId, msg.nickname, msg.text, msg.userId)
       return
+    }
+
+    // AURABOT-LLM-CIRCUIT-BREAKERS-001: Pre-LLM Filter 轻量入口过滤（分享卡片/纯表情/被动冷却/主动限频）
+    const preCheck = circuitBreakers.preLlmFilter.filter(msg, event, {
+      cfg,
+      wakeWords: policyFor(cfg.group, cfg.group?.overrides, msg.groupId)?.wakeWords || ['大肥鱼', '肥鱼'],
+    })
+    if (!preCheck.pass) {
+      log.info(`[PreLlmFilter] 入口过滤拦截 (${preCheck.reason}): ${msg.chatId}，LLM 请求次数: 0`)
+      return
+    }
+
+    // 全局推理预算硬熔断只读静默模式检查
+    if (circuitBreakers.budgetLedger.state.isReadOnlyMode && !isOwner(cfg, msg.userId)) {
+      log.warn(`[ReasoningBudget] 全局推理预算超限处于只读静默模式，拒绝入站交互`)
+      return
+    }
+
+    bump('received')
+    const now = Date.now()
+
+    // 群里的每条消息都记进缓冲（给上下文和「群里在不在聊」用）
+    let groupEntry = null
+    if (msg.kind === 'group') {
+      const buf = groupBuf.get(msg.groupId) || []
+      groupEntry = { t: now, uid: msg.userId, nick: msg.nickname, text: msg.text, at: msg.mentioned, mid: msg.messageId, direct: false, replyId: msg.replyId }
+      buf.push(groupEntry)
+      while (buf.length > 40) buf.shift()
+      groupBuf.set(msg.groupId, buf)
+    }
+
+    // 偷表情：只从白名单里的会话偷
+    if (msg.stickers.length && cfg.stickers.collect) {
+      const okSrc = msg.kind === 'group' ? cfg.stickers.fromGroups : cfg.stickers.fromPrivate
+      if (okSrc) for (const s of msg.stickers) stickers.collect(s, msg.chatId).then((r) => { if (!r.ok) log.debug('没收这张表情：', r.reason) }).catch(() => {})
+    }
+
+    // 最近发来的图片 / 表情记几张（「把刚才那张存下来」时用）
+    if (msg.stickers.length || msg.images.length) {
+      recentMedia.remember(msg.chatId, [...msg.stickers, ...msg.images].map((seg) => ({ seg, userId: msg.userId, sticker: msg.stickers.includes(seg) })))
     }
 
     // 扩展模块可以先接管这条消息（关键词回复、转给自己的服务……）

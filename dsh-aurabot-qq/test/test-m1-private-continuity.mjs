@@ -99,16 +99,21 @@ try {
   assert.equal(requests[1].body.isOwnerExplicit, true)
   assert.equal((await openClient().flushOutbox()).attempted, 0)
 
+  const rememberCalls = []
   const remember = (result) => runCommand({ name: 'remember', arg: 'synthetic' }, owner, {
     getConfig: () => ({ ownerQQ: owner.userId }),
-    memory: { add: async () => result },
+    memory: {
+      addEvent: async (payload) => { rememberCalls.push(payload); return result },
+      add: async () => { throw new Error('/remember 不得调用直接长期记忆写入') },
+    },
   })
-  assert.match(await remember(queued.data), /待同步/)
-  assert.match(await remember({ ok: true, status: 'pending', id: 'synthetic' }), /待审/)
-  assert.match(await remember({ ok: true, status: 'auto_confirmed' }), /写入长期/)
-  assert.match(await remember({ ok: false, state: 'FAILED' }), /没记上/)
-  assert.match(await remember({ ok: true }), /尚未/)
-  console.log('M1 synthetic Outbox reconnect, restart, ack and remember receipts passed')
+  assert.match(await remember(queued.data), /待同步.*L1/)
+  assert.match(await remember({ ok: true, status: 'pending' }), /L1.*等待 Core/)
+  assert.match(await remember({ ok: true }), /L1.*Core 后续决定/)
+  assert.match(await remember({ ok: false, state: 'FAILED' }), /没有记上/)
+  assert.equal(rememberCalls.length, 4)
+  assert.ok(rememberCalls.every((payload) => payload.text === 'synthetic' && payload.chat === owner))
+  console.log('M1 synthetic Outbox reconnect, restart, ack and L1 remember receipts passed')
 } finally {
   rmSync(replayDir, { recursive: true, force: true })
 }
