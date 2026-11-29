@@ -13,6 +13,5 @@ import song from './song/index.js'
 import profile from './profile/index.js'
 import contacts from './contacts/index.js'
 import douyin from './douyin/index.js'
-import governance from './governance/index.js'
 
-export const BUILTINS = [stickers, voice, mood, memory, qqTools, imagegen, diary, speakup, bili, song, profile, contacts, douyin, governance]
+export const BUILTINS = [stickers, voice, mood, memory, qqTools, imagegen, diary, speakup, bili, song, profile, contacts, douyin]
