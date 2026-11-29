@@ -249,7 +249,7 @@
     "verdict": "PASS",
     "candidateOnly": true,
     "productionDeploymentStatus": "UNCHANGED",
-    "currentStatus": "COMMAND_SYSTEM_IMPLEMENTED_AND_VERIFIED",
+    "currentStatus": "COMMAND_SYSTEM_CLEANED_AND_VERIFIED",
     "targetStatus": "COMMAND_SYSTEM_CLEANED_AND_VERIFIED",
     "pluginOnly": true,
     "coreChanges": false,
@@ -263,9 +263,9 @@
       "independentReview": "PASS",
       "git": "GIT_COMMITTED",
       "bundleRestore": "BUNDLE_RESTORE_VERIFIED",
-      "githubBackup": "PENDING",
-      "githubVerification": "PENDING",
-      "worktrees": "PENDING",
+      "githubBackup": "GITHUB_BACKUP_UPDATED",
+      "githubVerification": "GITHUB_BACKUP_VERIFIED",
+      "worktrees": "GIT_WORKTREES_CLEAN",
       "production": "NO_PRODUCTION_CHANGES"
     },
     "baseline": {
@@ -376,7 +376,39 @@
       "v2Started": false,
       "intentBusStarted": false
     },
-    "report": "D:/DaFeiYu/Reports/PRE-V2-COMMAND-001-REPORT.md"
+    "report": "D:/DaFeiYu/Reports/PRE-V2-COMMAND-001-REPORT.md",
+    "githubBackupCommit": "008f632de040bfce14e72838b8e8d1db95d793ff",
+    "githubBackupParentCommit": "490d39c6e7a740cba811dce8ee0552fdb30f64e7",
+    "remoteCloneVerifiedCommit": "008f632de040bfce14e72838b8e8d1db95d793ff",
+    "finalRemoteCommit": "RESOLVED_BY_GIT_LOG",
+    "githubRepositoryVisibility": "PRIVATE",
+    "monorepoPluginSubtreeTree": "8c547bd321b187c18fc10e3688e3f43d2e13b4d8",
+    "productionEvidence": "D:/DaFeiYu/Backups/PRE-V2-COMMAND-001-20261129/evidence/PRODUCTION-NONCHANGE.json",
+    "verificationResults": {
+      "pluginCommit": "PASS",
+      "bundleVerify": "PASS",
+      "independentBundleRestore": "PASS",
+      "restoredFocusedTests": "PASS",
+      "monorepoSubtreeMatch": "PASS",
+      "sensitiveScan": "PASS",
+      "githubFastForwardPush": "PASS",
+      "githubRemoteClone": "PASS",
+      "githubReportsAndManifestBlobMatch": "PASS",
+      "githubBundleSHA256": "PASS",
+      "githubFocusedTests": "PASS",
+      "productionUnchanged": "PASS",
+      "worktreesClean": "PASS"
+    },
+    "finalStatuses": [
+      "COMMAND_SYSTEM_CLEANED_AND_VERIFIED",
+      "GIT_COMMITTED",
+      "BUNDLE_RESTORE_VERIFIED",
+      "GITHUB_BACKUP_UPDATED",
+      "GITHUB_BACKUP_VERIFIED",
+      "AUTHORITY_MANIFEST_UPDATED",
+      "GIT_WORKTREES_CLEAN",
+      "NO_PRODUCTION_CHANGES"
+    ]
   },
   "productionReconciliation": {
     "pluginPreviousRelease": "dsh-aurabot-qq-1.1.28-capability-restore.2",
