@@ -2,16 +2,27 @@
 
 **日期：** 2026-11-29（Asia/Shanghai）
 **任务性质：** `CANDIDATE_SEAL_ONLY`
-**当前状态：** `SEAL_IN_PROGRESS` / `GITHUB_BACKUP_PENDING`
-**复审裁决：** `PASS_WITH_BACKLOG`
+**最终裁决：** `PASS_WITH_BACKLOG`
+**最终状态：** `CANDIDATE_SEALED`
 
-> 本任务只封存 Pre-V2 配置权威候选，不代表 V1 最终封存、生产部署验收通过或进入 V2。本文在 GitHub 推送与独立 Clone 验证完成前不声明整体 `CANDIDATE_SEALED`。
+> 本任务只封存 Pre-V2 配置权威候选，不代表 V1 最终封存、生产部署验收通过或进入 V2。
 
-## 1. 最终裁决
+## 1. 最终裁决与终态
 
 历史最终独立复审 `PRE-V2-CONFIG-AUTHORITY-FIX-REVIEW-004-SUPPLEMENT` 对当前双仓 HEAD 给出 **PASS_WITH_BACKLOG**。本任务沿用该裁决，不改写为 PASS，不删除历史 Backlog。
 
-当前已完成候选 Tag、完整 Bundle、独立恢复和 Authority Manifest 追加；GitHub 备份提交、远端独立 Clone 和最终生产状态对账仍在进行。
+以下终态均已核验：
+
+`CONFIG_AUTHORITY_REVIEW_ACCEPTED`
+`CANDIDATE_BASELINE_SEALED`
+`CANDIDATE_SEALED`
+`GIT_TAGGED`
+`BUNDLE_RESTORE_VERIFIED`
+`GITHUB_BACKUP_UPDATED`
+`GITHUB_BACKUP_VERIFIED`
+`AUTHORITY_MANIFEST_UPDATED`
+`GIT_WORKTREES_CLEAN`
+`NO_PRODUCTION_CHANGES`
 
 ## 2. 两仓 Git HEAD、Tree 与 Tag Object
 
@@ -24,6 +35,7 @@
 - Tag 注释记录任务编号、HEAD、Tree、`PASS_WITH_BACKLOG`、最终复审和日期。
 - 两个组件仓未配置 Git remote；本地/远端引用对账通过 Monorepo GitHub 备份链路完成。
 - 组件 `main` 保持变化前值：Plugin `64fb7c23a7ad9b4c3f166333a3b2d104bef18834`，Core `74359b052a24f359c5d8833b859c960cfa559b9a`。
+- 所有历史 Authority Tag 和候选 Tag 均保留，新 Tag 未覆盖、移动或删除旧引用。
 
 ## 3. Bundle SHA256
 
@@ -45,19 +57,36 @@ Bundle 使用显式 `dev main --tags` 生成，包含完整历史、全部正式
 
 首次恢复尝试仅建立 `dev` 本地分支，未将 Bundle 的 `main` 映射为恢复仓本地分支；该不完整尝试未被计为通过，已用上述全引用抓取方式重跑并通过。
 
-## 5. Monorepo 最新提交
+## 5. Monorepo 提交
 
 - 封存前 Monorepo：`main` @ `007e0194896022e4135fbfc898dd6cf31e296f1e`，工作树干净。
-- 封存前 GitHub `origin/main`：`007e0194896022e4135fbfc898dd6cf31e296f1e`。
-- 当前 Monorepo Plugin 子树 Tree：`08a1833e3e913df381dc6301d878f1a568934282`，与 canonical Plugin Tree 一致。
-- 当前 Monorepo Core 子树 Tree：`2deee000e2813cdfea981faba6e8364215614bb1`，与 canonical Core Tree 一致。
-- 新封存备份提交：**待提交和推送**。
+- 封存内容备份提交：`14a7295eab104cf6d4780e65bae3b85da448f02f`。
+- 内容备份父提交：`007e0194896022e4135fbfc898dd6cf31e296f1e`。
+- 推送方式：普通 Fast-forward，`007e019..14a7295 main -> main`，未强推。
+- Plugin 子树 Tree：`08a1833e3e913df381dc6301d878f1a568934282`，与 canonical Plugin Tree 一致。
+- Core 子树 Tree：`2deee000e2813cdfea981faba6e8364215614bb1`，与 canonical Core Tree 一致。
+
+`githubBackupCommit` 明确记录内容备份提交 `14a7295eab104cf6d4780e65bae3b85da448f02f`。本报告随后所在的证据回填提交通过 Git 历史解析，不在文件内写入自身提交哈希，以避免自引用矛盾。
 
 ## 6. GitHub 远端独立 Clone 验证
 
-**状态：PENDING。** 将在 Monorepo 提交并仅 Fast-forward 推送后，从 `https://github.com/yuchen-0934/Da_Fei_Yu.git` 独立 Clone，核对最新提交、两个源码子树、报告、Manifest 和 Bundle SHA256；仓库可见性必须保持 Private。
+**结果：PASS。**
 
-## 7. Authority Manifest 更新结果
+- 远端：`https://github.com/yuchen-0934/Da_Fei_Yu.git`
+- 分支：`main`
+- 独立 Clone HEAD：`14a7295eab104cf6d4780e65bae3b85da448f02f`
+- Plugin 子树 Tree：`08a1833e3e913df381dc6301d878f1a568934282`
+- Core 子树 Tree：`2deee000e2813cdfea981faba6e8364215614bb1`
+- Manifest 与 12 份配置权威/封存报告的 Git Blob 与本地提交逐项一致。
+- 从远端 Clone 取出的两份 Bundle SHA256 与 Manifest 完全一致。
+- 远端 Clone 内两份 Bundle 重新执行 `git bundle verify`：PASS。
+- 远端 Clone `git fsck --full`：PASS。
+- 未鉴权 GitHub API 返回 `404`，结合既有推送权限确认仓库保持 Private。
+- 临时 Clone 目录已删除。
+
+首次 Clone 尝试的提交、子树、Blob 和 Bundle verify 虽通过，但 SHA 子步骤因临时环境变量未导出而未执行；该次未被计为完整通过，已重跑包含 SHA256 的完整独立 Clone 验证。
+
+## 7. Authority Manifest 与敏感信息检查
 
 已追加独立 `configurationAuthoritySeal` 段：
 
@@ -74,9 +103,19 @@ Bundle 使用显式 `dev main --tags` 生成，包含完整历史、全部正式
 - 历史复审报告索引
 - C01-A、C10-A、C03、C02、C05、C07、安全模式结论
 - 保留的非阻断限制与 3 项 P2 Backlog
-- GitHub 提交和最终验证字段（当前 PENDING）
+- GitHub 内容备份提交、远端 Clone 验证和生产状态证据
 
-历史生产基线、Release 记录、旧 Authority Tag 和旧候选记录未被覆盖或删除。
+历史生产基线、Release 记录、旧 Authority Tag 和旧候选记录未被覆盖或删除。Monorepo 旧 Manifest 在移除新增封存段后与提交前 JSON 对象完全一致。
+
+封存资产检查结果：
+
+- `git diff --cached --check`：PASS。
+- 5 个暂存封存文件敏感模式扫描：0 命中。
+- 真实个人路径模式：0 命中。
+- `.env`、`.dpapi.json`、`.db`、`.db-wal`、`.db-shm`、`.log`、`.jsonl`：0 个。
+- 嵌套 `.git` 目录：0 个。
+- 12 份必需报告根目录与 Monorepo 副本字节一致。
+- Bundle SHA256 与 Manifest 一致。
 
 ## 8. 历史复审裁决与 Backlog
 
@@ -106,14 +145,21 @@ Bundle 使用显式 `dev main --tags` 生成，包含完整历史、全部正式
 
 ## 9. 生产状态未变化证据
 
-封存前只读观察到的主要现役进程：
+封存前后只读对账的 5 个关键进程 PID、名称和创建时间完全一致：
 
-- DSH Web Node PID `6328`
-- Memory Core Node PID `26728`
-- SnowLuma 相关 Node PID `27728`、`28432`
-- QQ 主进程 PID `13216`
+| 进程 | PID | 创建时间戳 |
+|---|---:|---:|
+| QQ 主进程 | 13216 | 1795775749935 |
+| Memory Core Node | 26728 | 1795867292638 |
+| DSH Web Node | 6328 | 1795867306269 |
+| SnowLuma 相关 Node | 27728 | 1795881944610 |
+| SnowLuma 相关 Node | 28432 | 1795881945511 |
 
-本任务至今未执行：
+两个生产 Plugin Junction 仍为 `Junction`，目标均为：
+
+`D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128`
+
+本任务未执行：
 
 - 生产配置、Home、数据库、Spool、Mood、Diary 或 DPAPI 写入
 - DSH、SnowLuma、Memory Core 或 QQ 重启
@@ -121,15 +167,17 @@ Bundle 使用显式 `dev main --tags` 生成，包含完整历史、全部正式
 - 密码或 Token 轮换
 - Runtime、Release 或生产 Junction 修改
 
-最终进程/PID 与关键文件元数据对账：**PENDING**。
+临时 Bundle 恢复目录和 GitHub Clone 目录均已删除，`PRE-V2-CONFIG-AUTHORITY-SEAL-001-*` 临时目录剩余 0 个。
 
 ## 10. 三仓最终 Git 状态
 
-| 仓库 | 分支 | HEAD | 当前状态 |
+| 仓库 | 分支 | HEAD | 最终状态 |
 |---|---|---|---|
-| QQ Plugin canonical | `dev` | `0ea4b6f7869ae77fba26dae2a11d272fdebef906` | Tag 创建后干净；待最终复核 |
-| Memory Core canonical | `dev` | `75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4` | Tag 创建后干净；待最终复核 |
-| DaFeiYu-Monorepo | `main` | `007e0194896022e4135fbfc898dd6cf31e296f1e` | 封存资产已生成，待提交；最终干净检查 PENDING |
+| QQ Plugin canonical | `dev` | `0ea4b6f7869ae77fba26dae2a11d272fdebef906` | 干净 |
+| Memory Core canonical | `dev` | `75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4` | 干净 |
+| DaFeiYu-Monorepo | `main` | 内容备份 `14a7295eab104cf6d4780e65bae3b85da448f02f` + 证据回填提交 | 干净；最终提交由 Git 历史解析 |
+
+三仓最终 `git status --porcelain` 均为空，组件 `main` 未移动，Monorepo `main` 仅 Fast-forward 更新。
 
 ## 11. 明确未执行事项
 
@@ -143,9 +191,9 @@ Bundle 使用显式 `dev main --tags` 生成，包含完整历史、全部正式
 - 未开始 V2 或 `PRE-V2-COMMAND-001`。
 - 未为了封存重复大型审计；历史测试证据按权威报告引用。
 
-## 12. 待完成终态
+## 12. 任务边界
 
-以下状态仅在全部验证完成后声明：
+本次最终定位为：**配置权威候选正式封存，不是 V1 最终封存，不是生产部署，也不是 V2 启动。**
 
 `CANDIDATE_SEALED`
 `GIT_TAGGED`
