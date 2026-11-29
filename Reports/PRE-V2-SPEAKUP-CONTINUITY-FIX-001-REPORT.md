@@ -106,7 +106,25 @@ Core 保持 `75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4` / Tree `2deee000e2813cdfe
 
 ## 7. Monorepo 与 GitHub 备份
 
-本地 Monorepo 已同步 Plugin 子树、Bundle、验证证据、生产非变化证据、本报告与 Authority Manifest；Core 子树未改。GitHub 推送与独立 Clone 验证：`PENDING`。
+本地 Monorepo 已同步 Plugin 子树、Bundle、验证证据、生产非变化证据、本报告与 Authority Manifest；Core 子树未改。
+
+**GitHub 备份与独立验证：PASS。**
+
+- Monorepo 内容备份提交：`f1bd1bb30a655153f7f475246909845dd5456541`。
+- 内容备份父提交：`df7e9f721a29857c07b5e86d79dcb0e29c921024`。
+- 推送方式：普通 Fast-forward，`df7e9f7..f1bd1bb main -> main`，未强推。
+- Monorepo Plugin 子树 Tree：`68b561cfb4a0028cf4356bd761b8a0db8d683a00`，与 canonical Plugin Tree 完全一致。
+- Monorepo Core 子树 Tree：`2deee000e2813cdfea981faba6e8364215614bb1`，与 canonical Core Tree 完全一致。
+- 远端：`https://github.com/yuchen-0934/Da_Fei_Yu.git`。
+- 独立 Clone HEAD：`f1bd1bb30a655153f7f475246909845dd5456541`。
+- Authority Manifest、任务报告、Bundle 验证与生产非变化证据的 Git Blob 逐项一致。
+- 远端 Clone 内 Bundle SHA256：`8a1f801ac58c0f2686dcbaf6aa2071c79063920b182f2a5cc40fa5459ede393d`，与本地一致。
+- 远端 Clone 内 `git bundle verify`：PASS。
+- 远端 Clone `git fsck --full`：PASS。
+- 远端 Clone 定向测试：27/27 PASS。
+- 未鉴权 GitHub API 返回 404，结合既有推送权限确认仓库保持 Private。
+
+本报告所在的最终证据回填提交通过 Git 历史解析，不在文件内写入自身提交哈希，以避免自引用矛盾。
 
 ## 8. 状态
 
@@ -119,6 +137,6 @@ Core 保持 `75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4` / Tree `2deee000e2813cdfe
 - `MEMORY_ANCHOR_GUARD_VERIFIED`
 - `TEST_VERIFIED`
 - `GIT_COMMITTED`
-- `GITHUB_BACKUP_VERIFIED`: `PENDING`
-- `GIT_WORKTREES_CLEAN`: `PENDING`
+- `GITHUB_BACKUP_VERIFIED`
+- `GIT_WORKTREES_CLEAN`
 - `NO_PRODUCTION_CHANGES`

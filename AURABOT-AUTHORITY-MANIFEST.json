@@ -649,10 +649,10 @@
       "independentReview": "PASS_WITH_BACKLOG",
       "git": "GIT_COMMITTED",
       "bundleRestore": "PASS",
-      "githubBackup": "PENDING",
-      "githubVerification": "PENDING",
+      "githubBackup": "GITHUB_BACKUP_VERIFIED",
+      "githubVerification": "GITHUB_BACKUP_VERIFIED",
       "authorityManifest": "AUTHORITY_MANIFEST_UPDATED",
-      "worktrees": "PENDING",
+      "worktrees": "GIT_WORKTREES_CLEAN",
       "production": "NO_PRODUCTION_CHANGES"
     },
     "baseline": {
@@ -727,8 +727,18 @@
     "productionEvidence": "D:/DaFeiYu/Backups/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-20261129/evidence/PRODUCTION-NONCHANGE.json",
     "bundleEvidence": "D:/DaFeiYu/Backups/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-20261129/BUNDLE-VERIFICATION.json",
     "githubBackup": {
-      "status": "PENDING",
-      "repository": "https://github.com/yuchen-0934/Da_Fei_Yu.git"
+      "status": "GITHUB_BACKUP_VERIFIED",
+      "repository": "https://github.com/yuchen-0934/Da_Fei_Yu.git",
+      "visibility": "PRIVATE",
+      "backupCommit": "f1bd1bb30a655153f7f475246909845dd5456541",
+      "backupParentCommit": "df7e9f721a29857c07b5e86d79dcb0e29c921024",
+      "remoteCloneVerifiedCommit": "f1bd1bb30a655153f7f475246909845dd5456541",
+      "monorepoPluginSubtreeTree": "68b561cfb4a0028cf4356bd761b8a0db8d683a00",
+      "monorepoCoreSubtreeTree": "2deee000e2813cdfea981faba6e8364215614bb1",
+      "bundleSha256": "8a1f801ac58c0f2686dcbaf6aa2071c79063920b182f2a5cc40fa5459ede393d",
+      "remoteFocusedTests": "27 PASS, 0 FAIL",
+      "fastForwardPush": "PASS",
+      "reportsAndManifestBlobMatch": "PASS"
     }
   }
 }
