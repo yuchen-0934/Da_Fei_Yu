@@ -1,0 +1,73 @@
+{
+  "ok": true,
+  "sourceDatabase": {
+    "integrity": "ok",
+    "foreignKeyViolations": 0,
+    "counts": {
+      "memories": 20,
+      "episodes": 70,
+      "proposals": 32,
+      "persons": 2,
+      "evidence": 47,
+      "audit_log": 1461
+    },
+    "identityPresent": true
+  },
+  "consistentSnapshot": {
+    "integrity": "ok",
+    "foreignKeyViolations": 0,
+    "counts": {
+      "memories": 20,
+      "episodes": 70,
+      "proposals": 32,
+      "persons": 2,
+      "evidence": 47,
+      "audit_log": 1461
+    },
+    "identityPresent": true
+  },
+  "isolatedRestore": {
+    "integrity": "ok",
+    "foreignKeyViolations": 0,
+    "counts": {
+      "memories": 20,
+      "episodes": 70,
+      "proposals": 32,
+      "persons": 2,
+      "evidence": 47,
+      "audit_log": 1461
+    },
+    "identityPresent": true
+  },
+  "portableRestore": {
+    "ok": true,
+    "snapshotIntegrity": "ok",
+    "restoredIntegrity": "ok",
+    "identityStable": true,
+    "counts": {
+      "memories": [
+        20,
+        20
+      ],
+      "episodes": [
+        70,
+        70
+      ],
+      "evidence": [
+        47,
+        47
+      ]
+    },
+    "packageVerified": true
+  },
+  "backupFileCount": 1084,
+  "dpapiEncryptedFileCount": 15,
+  "skipped": [
+    {
+      "path": "D:\\DaFeiYu\\Config\\Secrets\\dsh-web-launch-url.txt",
+      "reason": "EPHEMERAL_LAUNCH_TOKEN_FILE_LOCKED_BY_RUNNING_DSH"
+    }
+  ],
+  "backupRoot": "D:\\DaFeiYu\\Backups\\V1-R1-PRODUCTION-DEPLOY-001-20261129",
+  "completedAt": "2026-11-29T11:12:15.753Z"
+}

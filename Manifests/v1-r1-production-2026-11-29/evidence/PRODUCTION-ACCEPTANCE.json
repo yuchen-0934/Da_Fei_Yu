@@ -1,0 +1,40 @@
+{
+  "taskId": "V1-R1-PRODUCTION-DEPLOY-001",
+  "checkedAt": "2026-11-29T11:52:12.661Z",
+  "verdict": "PASS_WITH_BACKLOG",
+  "status": "PRODUCTION_ACCEPTANCE_PASS",
+  "productionQqTestMessageSent": false,
+  "checks": [
+    { "id": "core-health", "result": "PASS", "evidence": "GET /health=ok; p0Integrity.ok=true; listener 127.0.0.1:7921; PID 28396" },
+    { "id": "plugin-release", "result": "PASS", "evidence": "R1 FINGERPRINT path; release payload 115/115 hashes match; source commit fee243965d75cd40efe1d61e013ee22ede29aad8" },
+    { "id": "resilient-default", "result": "PASS", "evidence": "No explicit memory.resilient override; live configAuthority.core.status=core; real-wrapper config authority regression tests pass" },
+    { "id": "config-authority", "result": "PASS", "evidence": "Core /v1/config authority=memory-core; revision 1b19865c8f3a1a1cf7689fe6c9bbe07bd3c267a38810b9338b66e9704d590950; touched=74" },
+    { "id": "migration", "result": "PASS", "evidence": "Authenticated POST /aurabot/api/config/migrate HTTP 200; receipt ok=true; GET readback matches; 74/74 touched fields equal pre-deploy values; Plugin legacy owner fields and snapshot removed after success" },
+    { "id": "identity", "result": "PASS", "evidence": "Core identity aurabot-dafeiyu-core continuity=active; Plugin owner identity present; ownerName=老爹" },
+    { "id": "proactive-behavior", "result": "PASS", "evidence": "ownerProactiveEnabled=true; BehaviorGate enabled; no in-flight operation; no active reservation; today's sent count=0" },
+    { "id": "onebot", "result": "PASS", "evidence": "OneBot state=connected; HTTP 127.0.0.1:3000 and WS 127.0.0.1:3001 owned by SnowLuma PID 23380" },
+    { "id": "commands", "result": "PASS", "evidence": "Live GET /commands returns 24 active owner-only commands, no alias conflicts, no retired commands, correct private/group scopes; unit suite covers /budget, /unlock-budget, /remember, /health, /mood, /forget and /forget-retry" },
+    { "id": "mood", "result": "PASS", "evidence": "Live mood value=60; mood.json persists; read-only projection and no-write assertions pass" },
+    { "id": "budget", "result": "PASS", "evidence": "Live reasoning-budget.json has 71 records, all SETTLED; read-only mode=false; circuit breaker clear; budget/restart/unlock tests pass" },
+    { "id": "forget", "result": "PASS", "evidence": "No production forget executed; live pending endpoint reports localEventCount=0, localActive=false, Core pendingCount=0, degradedCount=0; synthetic real-Core command, tombstone, ACL, restart and failure-path tests pass" },
+    { "id": "speakup-continuity", "result": "PASS", "evidence": "SpeakUp state persists across restart; owner-private continuity receipt, message_id idempotency, restart recovery and shared consume-path tests pass" },
+    { "id": "config-persistence", "result": "PASS", "evidence": "Core and Web restarted; revision, owner policy, identity, mood, SpeakUp and diary state remained continuous" },
+    { "id": "database", "result": "PASS", "evidence": "integrity_check=ok; foreign key violations=0; memories=20, episodes=70, persons=2, evidence=47 unchanged from backup" },
+    { "id": "rollback", "result": "PASS", "evidence": "Old Plugin/Core entries syntax-pass; rollback Junctions valid; consistent snapshot and all 1084 backup artifact hashes verified" },
+    { "id": "privacy-boundary", "result": "PASS", "evidence": "Core full suite 302/302 includes PRIVATE_OWNER/PUBLIC isolation, caller ACL and fail-closed tests; no external publication or QQ test message" }
+  ],
+  "regression": {
+    "pluginUnit": { "pass": 268, "fail": 0 },
+    "pluginDshIntegration": { "pass": 13, "fail": 0 },
+    "pluginExternalPreflight": { "pass": 21, "fail": 0 },
+    "coreFullSuite": { "pass": 302, "fail": 0, "skip": 0 }
+  },
+  "backlog": [
+    {
+      "id": "P2-BILI-FILTER-SHAPE",
+      "severity": "P2",
+      "summary": "Anonymous Bilibili refresh repeatedly logs '((intermediate value) || []).filter is not a function'; core chat, privacy, config authority and OneBot paths remain healthy.",
+      "disposition": "Non-blocking for V1-R1; prioritize in V2 because initial external exploration reuses anonymous Bilibili reads."
+    }
+  ]
+}

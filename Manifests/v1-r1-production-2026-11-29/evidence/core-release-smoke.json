@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "pidMatches": true,
+  "healthStatus": "ok",
+  "p0Integrity": true,
+  "configStatus": 200,
+  "configAuthority": "memory-core",
+  "revisionPresent": true,
+  "identityPresent": true,
+  "touchedCount": 0,
+  "counts": {
+    "memories": 19,
+    "episodes": 70,
+    "proposalsPending": 10,
+    "persons": 2,
+    "evidence": 47,
+    "audit": 1461
+  }
+}

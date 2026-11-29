@@ -1,0 +1,29 @@
+{
+  "taskId": "V1-R1-PRODUCTION-DEPLOY-001",
+  "ok": true,
+  "plugin": {
+    "path": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-v1-final-2026-11-29-r1",
+    "sourceCommit": "fee243965d75cd40efe1d61e013ee22ede29aad8",
+    "sourceTree": "0b3f1e6a7f1562b8bd33b005ec3713a955444fad",
+    "releaseSha256": "30537f51bdb35e9a01d5edfe7b52d1a4245f54785978ed1d20d7d39532bd65b4",
+    "payloadFiles": 115,
+    "perFileMismatches": 0,
+    "webJunctionTarget": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-v1-final-2026-11-29-r1",
+    "desktopJunctionTarget": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-v1-final-2026-11-29-r1"
+  },
+  "core": {
+    "path": "D:/DaFeiYu/Runtime/MemoryCore-R3-Prod",
+    "sourceRelease": "D:/DaFeiYu/Runtime/releases/memory-core-r3-v1-r1-20261129",
+    "sourceCommit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+    "sourceTree": "2deee000e2813cdfea981faba6e8364215614bb1",
+    "releaseSha256": "e8d647dabf818342a40f513c9f0b9c08826bcad8e908d7c52b4a4fda35426ae1",
+    "payloadFiles": 58,
+    "perFileMismatches": 0
+  },
+  "tests": {
+    "pluginUnit": { "pass": 268, "fail": 0 },
+    "pluginDshIntegration": { "pass": 13, "fail": 0 },
+    "pluginExternalPreflight": { "pass": 21, "fail": 0 },
+    "coreFullSuite": { "pass": 302, "fail": 0, "skip": 0, "loadError": 0, "leak": 0 }
+  }
+}

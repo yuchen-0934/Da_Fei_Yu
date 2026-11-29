@@ -1,0 +1,29 @@
+{
+  "taskId": "V1-R1-PRODUCTION-DEPLOY-001",
+  "checkpointAt": "2026-11-29T11:15:00+08:00",
+  "pluginBaselineRelease": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128",
+  "pluginTargetRelease": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-v1-final-2026-11-29-r1",
+  "coreBaselineRuntime": "D:/DaFeiYu/Runtime/MemoryCore-R3-Prod",
+  "coreBaselineArchive": "D:/DaFeiYu/Runtime/MemoryCore-R3-Prod.pre-v1-r1-20261129",
+  "coreTargetRelease": "D:/DaFeiYu/Runtime/releases/memory-core-r3-v1-r1-20261129",
+  "consistentSnapshot": "D:/DaFeiYu/Backups/V1-R1-PRODUCTION-DEPLOY-001-20261129/db/memory-core.pre-deploy-consistent.db",
+  "consistentSnapshotSha256": "203fe550d5c6aa477dfa663eb6b651e7c4a84512febf4b81e4d3784e782e481b",
+  "processes": {
+    "corePid": 3684,
+    "webPid": 28056,
+    "snowlumaPid": 24444
+  },
+  "listeners": {
+    "core": "127.0.0.1:7921",
+    "web": "127.0.0.1:43121",
+    "snowluma": ["127.0.0.1:3000", "127.0.0.1:3001", "127.0.0.1:5099"]
+  },
+  "junctions": {
+    "web": "D:/DaFeiYu/Runtime/DSH-Prod/dsh-home/profiles/web/node_modules/dsh-aurabot-qq",
+    "desktop": "D:/DSH/DSH-Home/profiles/desktop/node_modules/dsh-aurabot-qq"
+  },
+  "releaseSha256": {
+    "plugin": "30537f51bdb35e9a01d5edfe7b52d1a4245f54785978ed1d20d7d39532bd65b4",
+    "core": "e8d647dabf818342a40f513c9f0b9c08826bcad8e908d7c52b4a4fda35426ae1"
+  }
+}

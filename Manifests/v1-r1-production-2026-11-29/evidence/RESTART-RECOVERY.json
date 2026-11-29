@@ -1,0 +1,57 @@
+{
+  "taskId": "V1-R1-PRODUCTION-DEPLOY-001",
+  "ok": true,
+  "coreRestart": {
+    "oldPid": 15644,
+    "newPid": 28396,
+    "listener": "127.0.0.1:7921",
+    "healthStatus": "ok",
+    "p0Integrity": true,
+    "identityId": "aurabot-dafeiyu-core",
+    "continuityStatus": "active",
+    "revisionBefore": "1b19865c8f3a1a1cf7689fe6c9bbe07bd3c267a38810b9338b66e9704d590950",
+    "revisionAfter": "1b19865c8f3a1a1cf7689fe6c9bbe07bd3c267a38810b9338b66e9704d590950",
+    "touchedCount": 74
+  },
+  "webRestart": {
+    "oldPid": 14880,
+    "newPid": 27188,
+    "listener": "127.0.0.1:43121",
+    "pluginFingerprintPath": "D:\\DaFeiYu\\Runtime\\releases\\dsh-aurabot-qq-v1-final-2026-11-29-r1",
+    "configAuthorityStatus": "core",
+    "revision": "1b19865c8f3a1a1cf7689fe6c9bbe07bd3c267a38810b9338b66e9704d590950",
+    "ownerName": "老爹",
+    "ownerProactiveEnabled": true,
+    "diaryPublishEnabled": true,
+    "onebotState": "connected",
+    "moodValue": 60,
+    "speakUpCount": 2,
+    "diaryVisibility": "self",
+    "moduleCount": 13
+  },
+  "database": {
+    "integrity": "ok",
+    "foreignKeyViolations": 0,
+    "counts": {
+      "memories": 20,
+      "episodes": 70,
+      "proposals": 32,
+      "persons": 2,
+      "evidence": 47,
+      "audit_log": 1466
+    },
+    "memoryEpisodePersonEvidenceCountsUnchangedFromBackup": true
+  },
+  "rollbackEntry": {
+    "pluginRelease": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128",
+    "pluginEntrySyntax": "PASS",
+    "coreRuntimeArchive": "D:/DaFeiYu/Runtime/MemoryCore-R3-Prod.pre-v1-r1-20261129",
+    "coreEntrySyntax": "PASS",
+    "webRollbackJunction": "D:/DaFeiYu/Runtime/DSH-Prod/dsh-home/profiles/web/node_modules/dsh-aurabot-qq.pre-v1-r1-20261129",
+    "desktopRollbackJunction": "D:/DSH/DSH-Home/profiles/desktop/node_modules/dsh-aurabot-qq.pre-v1-r1-20261129",
+    "consistentSnapshot": "D:/DaFeiYu/Backups/V1-R1-PRODUCTION-DEPLOY-001-20261129/db/memory-core.pre-deploy-consistent.db",
+    "snapshotBytes": 958464,
+    "snapshotSha256": "203fe550d5c6aa477dfa663eb6b651e7c4a84512febf4b81e4d3784e782e481b"
+  },
+  "productionQqTestMessageSent": false
+}

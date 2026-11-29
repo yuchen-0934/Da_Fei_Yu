@@ -1,0 +1,317 @@
+{
+  "ok": true,
+  "checkedAt": "2026-11-29T11:59:22.907Z",
+  "state": {
+    "ok": true,
+    "coreStatus": "core",
+    "coreSource": "core",
+    "revisionPresent": true,
+    "blockedReasonPresent": false,
+    "identityIdPresent": true,
+    "ownerIdentityPresent": true,
+    "resilientExplicitFalse": false,
+    "onebotState": "connected",
+    "onebotProblemPresent": false,
+    "sentToday": 0,
+    "moodValue": 60,
+    "speakUp": {
+      "day": "2026-11-29",
+      "count": 2,
+      "reserved": 0,
+      "nextAt": 1795956819436.1086,
+      "last": 1795940783863
+    }
+  },
+  "authority": {
+    "httpStatus": 200,
+    "ok": true,
+    "core": {
+      "status": "core",
+      "source": "core",
+      "revisionPresent": true,
+      "identityIdPresent": true,
+      "blockedReasonPresent": false
+    },
+    "groups": {
+      "ownerQQ": {
+        "authority": "core",
+        "editable": false,
+        "status": "core"
+      },
+      "ownerName": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "ownerLevel": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "profilePerms": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "longTasks": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "allow": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "persona": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "group": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "titleFilter": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "model": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "chatModels": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "behaviorGate": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "speakUp": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "mood": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "memory": {
+        "authority": "core+plugin",
+        "editable": true,
+        "status": "core"
+      },
+      "diary": {
+        "authority": "core",
+        "editable": true,
+        "status": "core"
+      },
+      "enabled": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "dryRun": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "setupDone": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "botQQ": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "gateway": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "workspaceDir": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "files": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "security": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "snowluma": {
+        "authority": "plugin+secret",
+        "editable": true,
+        "status": "ok"
+      },
+      "merge": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "imageGen": {
+        "authority": "plugin+secret",
+        "editable": true,
+        "status": "ok"
+      },
+      "voice": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "stickers": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "local": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "bili": {
+        "authority": "plugin+secret",
+        "editable": true,
+        "status": "ok"
+      },
+      "douyin": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "song": {
+        "authority": "plugin+secret",
+        "editable": true,
+        "status": "ok"
+      },
+      "modules": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "safeMode": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "ext": {
+        "authority": "plugin",
+        "editable": true,
+        "status": "ok"
+      },
+      "bridge": {
+        "authority": "plugin+secret",
+        "editable": true,
+        "status": "ok"
+      },
+      "uiOnly": {
+        "authority": "dsh",
+        "editable": false,
+        "status": "ok"
+      },
+      "upstream": {
+        "authority": "dsh",
+        "editable": false,
+        "status": "ok"
+      },
+      "authFile": {
+        "authority": "dsh",
+        "editable": false,
+        "status": "ok"
+      }
+    }
+  },
+  "commands": {
+    "httpStatus": 200,
+    "ok": true,
+    "count": 24,
+    "names": [
+      "help",
+      "status",
+      "health",
+      "on",
+      "off",
+      "silent",
+      "active",
+      "quiet",
+      "chatty",
+      "normal",
+      "model",
+      "budget",
+      "unlock-budget",
+      "mood",
+      "sing",
+      "diary",
+      "remember",
+      "forget",
+      "forget-status",
+      "forget-cancel",
+      "forget-retry",
+      "track",
+      "drafts",
+      "draft"
+    ],
+    "allOwnerPermission": true,
+    "requiredMissing": [],
+    "retiredPresent": [],
+    "aliasConflicts": [],
+    "privateScoped": [
+      "forget",
+      "forget-status",
+      "forget-cancel",
+      "forget-retry",
+      "track",
+      "drafts",
+      "draft"
+    ],
+    "groupScoped": [
+      "quiet",
+      "chatty",
+      "normal"
+    ]
+  },
+  "behaviorGate": {
+    "httpStatus": 200,
+    "ok": true,
+    "day": "2026-11-29",
+    "totalCount": 3,
+    "sourceCounts": {
+      "speakup": 3
+    },
+    "activeReservationsCount": 0,
+    "auditCount": 117,
+    "inFlight": false
+  },
+  "forget": {
+    "httpStatus": 200,
+    "ok": true,
+    "localEventCount": 0,
+    "localActive": false,
+    "corePendingCount": 0,
+    "coreDegradedCount": 0,
+    "privacyBarrierActive": null,
+    "privacyBarrierDegraded": null,
+    "privacyBarrierLoadFailed": null
+  },
+  "onebotTest": {
+    "httpStatus": 200,
+    "ok": true,
+    "accountMatchesConfiguredBot": true,
+    "nicknamePresent": true,
+    "qqMessageSent": false
+  }
+}

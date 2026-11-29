@@ -1,0 +1,8 @@
+{
+  "ok": true,
+  "method": "Windows DPAPI CurrentUser ConvertFrom-SecureString; decryption validated in memory with System.Net.NetworkCredential",
+  "encryptedFileCount": 15,
+  "emptyDecryptedFileCount": 0,
+  "plaintextWrittenToBackup": false,
+  "skippedEphemeralFile": "Config/Secrets/dsh-web-launch-url.txt (locked by running DSH; regenerated on restart)"
+}

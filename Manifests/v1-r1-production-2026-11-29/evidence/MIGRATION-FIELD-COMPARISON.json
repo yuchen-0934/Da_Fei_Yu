@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "checkedAt": "2026-11-29T11:52:12.661Z",
+  "source": "DPAPI-decrypted pre-deploy Plugin config, compared in memory only",
+  "coreAuthority": "memory-core",
+  "revision": "1b19865c8f3a1a1cf7689fe6c9bbe07bd3c267a38810b9338b66e9704d590950",
+  "touchedCount": 74,
+  "matchedCount": 74,
+  "mismatchCount": 0,
+  "mismatches": []
+}

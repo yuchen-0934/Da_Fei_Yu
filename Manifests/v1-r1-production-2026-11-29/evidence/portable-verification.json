@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "snapshotIntegrity": "ok",
+  "restoredIntegrity": "ok",
+  "identityStable": true,
+  "counts": {
+    "memories": [
+      20,
+      20
+    ],
+    "episodes": [
+      70,
+      70
+    ],
+    "evidence": [
+      47,
+      47
+    ]
+  },
+  "packageVerified": true
+}

@@ -1,23 +1,28 @@
 {
   "schema": "aurabot.authority-manifest.v2",
-  "task": "AURABOT-PRE-V2-AUTHORITY-001",
-  "authorityVersion": "AURABOT-PRE-V2-AUTHORITY-2026-11-28",
-  "establishedAt": "2026-11-28T12:08:33.301Z",
-  "provenanceStatus": "CANONICAL_AND_PRODUCTION_RECONCILED",
+  "task": "V1-R1-PRODUCTION-DEPLOY-001",
+  "authorityVersion": "AURABOT-V1-R1-PRODUCTION-2026-11-29",
+  "establishedAt": "2026-11-29T12:00:00.000Z",
+  "provenanceStatus": "V1_R1_PRODUCTION_AUTHORITY_ESTABLISHED",
   "releaseReady": true,
   "verdict": "PASS_WITH_BACKLOG",
   "statuses": {
-    "authority": "PRE_V2_AUTHORITY_ESTABLISHED",
-    "git": "GIT_TAGGED",
+    "authority": "PRODUCTION_AUTHORITY_ESTABLISHED",
+    "git": "V1_R1_TAGGED",
     "bundleRestore": "BUNDLE_RESTORE_VERIFIED",
     "retirement": "SIX_COMPONENTS_RETIRED",
-    "deployment": "PRODUCTION_DEPLOYED",
+    "deployment": "V1_R1_PRODUCTION_DEPLOYED",
     "profiles": "DUAL_PROFILE_VERIFIED",
     "core": "CORE_HEALTHY",
     "qq": "QQ_SINGLE_CONNECTION_VERIFIED",
     "data": "DATA_CONTINUITY_VERIFIED",
     "restart": "RESTART_PERSISTENCE_VERIFIED",
-    "final": "PASS_WITH_BACKLOG"
+    "final": "PASS_WITH_BACKLOG",
+    "config": "CONFIG_MIGRATION_VERIFIED",
+    "acceptance": "PRODUCTION_ACCEPTANCE_PASS",
+    "github": "GITHUB_BACKUP_PENDING",
+    "v1Lifecycle": "V1_LIFECYCLE_CLOSE_PENDING",
+    "v2": "NOT_STARTED"
   },
   "canonical": {
     "memoryCore": {
@@ -47,6 +52,118 @@
       "bundleRestore": "PASS",
       "gitFsck": "PASS"
     }
+  },
+  "configurationAuthorityCandidate": {
+    "task": "PRE-V2-CONFIG-AUTHORITY-001",
+    "authorityVersion": "PRE-V2-CONFIG-AUTHORITY-2026-11-28",
+    "establishedAt": "2026-11-28T15:13:22Z",
+    "status": "SANDBOX_VERIFIED_CANDIDATE",
+    "deploymentStatus": "NOT_DEPLOYED",
+    "statuses": {
+      "inventory": "CONFIG_INVENTORY_COMPLETE",
+      "authority": "CONFIG_AUTHORITY_ESTABLISHED",
+      "legacy": "LEGACY_SETTINGS_DECOUPLED",
+      "ui": "UI_AUTHORITY_REFACTORED",
+      "desktopWeb": "DESKTOP_WEB_VERIFIED",
+      "tests": "TEST_VERIFIED",
+      "git": "GIT_COMMITTED",
+      "bundleRestore": "BUNDLE_RESTORE_VERIFIED",
+      "production": "NO_PRODUCTION_CHANGES"
+    },
+    "baseline": {
+      "memoryCore": {
+        "commit": "896bc457627a51b3d8e3e7d2fe5e08b9f962bd42",
+        "tag": "aurabot-core-pre-v2-authority-2026-11-28"
+      },
+      "qqPlugin": {
+        "commit": "5f318e1ac06abb2eb0e1b9075beb5966948f314c",
+        "tag": "aurabot-plugin-pre-v2-authority-2026-11-28-r1"
+      }
+    },
+    "candidate": {
+      "memoryCore": {
+        "repository": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/memory-core-r3",
+        "branch": "dev",
+        "tag": "aurabot-core-pre-v2-config-authority-2026-11-28",
+        "commit": "ea7fdaf781e43fc3c2e559e8c45cf50afa6daee9",
+        "tree": "9c343717d09061f32db9d4184b8b4f2460dd3e96",
+        "bundlePath": "D:/DaFeiYu/Backups/PRE-V2-CONFIG-AUTHORITY-001-20261128/bundles/memory-core-r3-pre-v2-config-authority-20261128.bundle",
+        "bundleSha256": "6df3fe25f1cccb29d1bbdfa4111d3ca29fcf396aa38a0f7e0e72d808151316b0",
+        "archiveSha256": "abc691e4c05f107470cc9942db6bcbb167e9b557d0ad9ede1ce3acdd8f3d9360",
+        "testResult": "298 PASS, 0 FAIL, 0 SKIP",
+        "restoredAuthorityTests": "9 PASS, 0 FAIL",
+        "bundleRestore": "PASS",
+        "gitFsck": "PASS"
+      },
+      "qqPlugin": {
+        "repository": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/dsh-aurabot-qq",
+        "branch": "dev",
+        "tag": "aurabot-plugin-pre-v2-config-authority-2026-11-28",
+        "commit": "3ba3d6d0ba6f6c8b65d5b36e434b1725f3ddc3d9",
+        "tree": "7934377d29de8f7ae0770392a1329ffaf0092aa5",
+        "bundlePath": "D:/DaFeiYu/Backups/PRE-V2-CONFIG-AUTHORITY-001-20261128/bundles/dsh-aurabot-qq-pre-v2-config-authority-20261128.bundle",
+        "bundleSha256": "0ffafe7014d9cdff99bf1aafe48fde7359f81ee89d532bcefccf032d983b3c33",
+        "archiveSha256": "dd5661041419c239c5a6b445ccb797d419ff30bc8b1a79a1a2b41a46a97e52d4",
+        "testResult": "214 synthetic + 21 external preflight + 12 isolated DSH integration PASS",
+        "restoredAuthorityTests": "5 PASS, 0 FAIL",
+        "bundleRestore": "PASS",
+        "gitFsck": "PASS"
+      }
+    },
+    "policyAuthority": {
+      "file": "config-policy.json",
+      "owner": "memory-core",
+      "schemaVersion": 1,
+      "domains": [
+        "ownerName",
+        "ownerLevel",
+        "profilePerms",
+        "longTasks",
+        "allow",
+        "persona",
+        "group",
+        "titleFilter",
+        "model",
+        "chatModels",
+        "behaviorGate",
+        "speakUp",
+        "mood",
+        "memory",
+        "diary"
+      ],
+      "revision": "sha256-canonical-policy-json",
+      "write": "atomic-write-plus-readback-plus-expectedRevision",
+      "migration": "idempotent-untouched-leaf-paths-only",
+      "corruption": "fail-closed",
+      "secretStorage": "independent-status-only"
+    },
+    "verification": {
+      "coreFocusedAuthority": "9 PASS, 0 FAIL",
+      "pluginFocusedAuthority": "5 PASS, 0 FAIL",
+      "browser": "REAL_BROWSER_SYNTHETIC_PASS",
+      "desktopProxyAuth": "PASS_IN_PLUGIN_SYNTHETIC_SUITE",
+      "bundleVerification": "D:/DaFeiYu/Backups/PRE-V2-CONFIG-AUTHORITY-001-20261128/BUNDLE-VERIFICATION.json",
+      "verificationSummary": "D:/DaFeiYu/Backups/PRE-V2-CONFIG-AUTHORITY-001-20261128/evidence/VERIFICATION-SUMMARY.json",
+      "configInventory": "D:/DaFeiYu/Backups/PRE-V2-CONFIG-AUTHORITY-001-20261128/evidence/CONFIG-INVENTORY.json"
+    },
+    "acceptanceBoundaries": {
+      "productionDeployment": false,
+      "productionServiceRestart": false,
+      "productionProfileChange": false,
+      "productionConfigChange": false,
+      "productionDatabaseOrSpoolChange": false,
+      "snowlumaConfigChange": false,
+      "credentialRotation": false,
+      "dpapiMigration": false,
+      "productionQqMessageSent": false,
+      "secondConfigDatabase": false,
+      "secondRuntime": false,
+      "retiredComponentsReenabled": false,
+      "intentBusStarted": false,
+      "v2Started": false
+    },
+    "report": "D:/DaFeiYu/Reports/PRE-V2-CONFIG-AUTHORITY-001-REPORT.md",
+    "independentReview": "PENDING"
   },
   "configurationAuthoritySeal": {
     "taskId": "PRE-V2-CONFIG-AUTHORITY-SEAL-001",
@@ -410,6 +527,120 @@
       "NO_PRODUCTION_CHANGES"
     ]
   },
+  "speakupContinuityFix": {
+    "taskId": "PRE-V2-SPEAKUP-CONTINUITY-FIX-001",
+    "date": "2026-11-29",
+    "verdict": "PASS_WITH_BACKLOG",
+    "candidateOnly": true,
+    "productionDeploymentStatus": "UNCHANGED",
+    "currentStatus": "SPEAKUP_CONTINUITY_RESTORED",
+    "targetStatus": "SPEAKUP_CONTINUITY_RESTORED",
+    "pluginOnly": true,
+    "coreChanges": false,
+    "statuses": {
+      "rootCause": "ROOT_CAUSE_CONFIRMED",
+      "continuity": "PROACTIVE_DELIVERY_CONTINUITY_FIXED",
+      "messageIdIdempotency": "MESSAGE_ID_IDEMPOTENCY_VERIFIED",
+      "restartRecovery": "RESTART_RECOVERY_VERIFIED",
+      "normalInput": "NORMAL_INPUT_VERIFIED",
+      "steerInput": "STEER_INPUT_VERIFIED",
+      "memoryAnchorGuard": "MEMORY_ANCHOR_GUARD_VERIFIED",
+      "tests": "TEST_VERIFIED",
+      "independentReview": "PASS_WITH_BACKLOG",
+      "git": "GIT_COMMITTED",
+      "bundleRestore": "PASS",
+      "githubBackup": "GITHUB_BACKUP_VERIFIED",
+      "githubVerification": "GITHUB_BACKUP_VERIFIED",
+      "authorityManifest": "AUTHORITY_MANIFEST_UPDATED",
+      "worktrees": "GIT_WORKTREES_CLEAN",
+      "production": "NO_PRODUCTION_CHANGES"
+    },
+    "baseline": {
+      "qqPluginCommit": "6b60732d683a901e1911f39ff4f31df4f0c22d02",
+      "qqPluginTree": "8c547bd321b187c18fc10e3688e3f43d2e13b4d8",
+      "memoryCoreCommit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+      "memoryCoreTree": "2deee000e2813cdfea981faba6e8364215614bb1"
+    },
+    "candidate": {
+      "qqPlugin": {
+        "repository": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/dsh-aurabot-qq",
+        "branch": "dev",
+        "commit": "97455ac2abaefe8778aaea578bcb8a9472141f2e",
+        "tree": "68b561cfb4a0028cf4356bd761b8a0db8d683a00",
+        "bundlePath": "D:/DaFeiYu/Backups/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-20261129/bundles/dsh-aurabot-qq-pre-v2-speakup-continuity-fix-001-2026-11-29.bundle",
+        "bundleSha256": "8a1f801ac58c0f2686dcbaf6aa2071c79063920b182f2a5cc40fa5459ede393d",
+        "bundleBytes": 1667723,
+        "bundleRefs": 26,
+        "bundleTags": 14,
+        "devCommitCount": 37,
+        "mainCommitCount": 19,
+        "bundleVerify": "PASS",
+        "independentRestore": "PASS",
+        "restoredFocusedTests": "27 PASS, 0 FAIL",
+        "gitFsck": "PASS"
+      },
+      "memoryCore": {
+        "branch": "dev",
+        "commit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+        "tree": "2deee000e2813cdfea981faba6e8364215614bb1",
+        "changed": false
+      }
+    },
+    "implementation": {
+      "continuityLedger": "src/chat/proactive-continuity.js",
+      "deliveryReceipts": "Actual post-redaction/post-hook text and OneBot message_id",
+      "contextInjection": "Ephemeral DSH runtime-context snapshot; not normal user history",
+      "dispatchPaths": [
+        "normal",
+        "steer"
+      ],
+      "memoryAnchor": "Owner-private recall limit 1 plus lexical anchor coverage guard",
+      "additionalLlmCalls": 0,
+      "silenceRetry": "Normal randomized SpeakUp interval; no five-minute silence loop"
+    },
+    "verification": {
+      "focusedTests": "27 PASS, 0 FAIL",
+      "unitTests": "257 PASS, 0 FAIL",
+      "dshIntegrationTests": "13 PASS, 0 FAIL",
+      "externalPreflightTests": "21 PASS, 0 FAIL",
+      "bundleRestoreFocusedTests": "27 PASS, 0 FAIL",
+      "independentReview": "PASS_WITH_BACKLOG",
+      "nodeCheck": "PASS",
+      "diffCheck": "PASS"
+    },
+    "acceptanceBoundaries": {
+      "productionConfigChange": false,
+      "productionServiceRestart": false,
+      "productionDatabaseOrSpoolChange": false,
+      "productionQqMessageSent": false,
+      "credentialRotation": false,
+      "componentMainChange": false,
+      "forcePushOrHistoryRewrite": false,
+      "secondCanonicalRepository": false,
+      "longLivedWorktree": false,
+      "memoryCoreChange": false,
+      "dshSessionArchitectureChange": false,
+      "v2Started": false,
+      "intentBusStarted": false
+    },
+    "report": "D:/DaFeiYu/Reports/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-REPORT.md",
+    "productionEvidence": "D:/DaFeiYu/Backups/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-20261129/evidence/PRODUCTION-NONCHANGE.json",
+    "bundleEvidence": "D:/DaFeiYu/Backups/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-20261129/BUNDLE-VERIFICATION.json",
+    "githubBackup": {
+      "status": "GITHUB_BACKUP_VERIFIED",
+      "repository": "https://github.com/yuchen-0934/Da_Fei_Yu.git",
+      "visibility": "PRIVATE",
+      "backupCommit": "f1bd1bb30a655153f7f475246909845dd5456541",
+      "backupParentCommit": "df7e9f721a29857c07b5e86d79dcb0e29c921024",
+      "remoteCloneVerifiedCommit": "f1bd1bb30a655153f7f475246909845dd5456541",
+      "monorepoPluginSubtreeTree": "68b561cfb4a0028cf4356bd761b8a0db8d683a00",
+      "monorepoCoreSubtreeTree": "2deee000e2813cdfea981faba6e8364215614bb1",
+      "bundleSha256": "8a1f801ac58c0f2686dcbaf6aa2071c79063920b182f2a5cc40fa5459ede393d",
+      "remoteFocusedTests": "27 PASS, 0 FAIL",
+      "fastForwardPush": "PASS",
+      "reportsAndManifestBlobMatch": "PASS"
+    }
+  },
   "productionReconciliation": {
     "pluginPreviousRelease": "dsh-aurabot-qq-1.1.28-capability-restore.2",
     "pluginPreviousCommit": "f7349b53659767c1573483bac2870fc023a1ae62",
@@ -627,120 +858,6 @@
     "uiEvidence": "D:/DaFeiYu/Backups/AURABOT-PRE-V2-AUTHORITY-001-20261128/ui-evidence",
     "report": "D:/DaFeiYu/Reports/AURABOT-PRE-V2-AUTHORITY-001-REPORT.md"
   },
-  "speakupContinuityFix": {
-    "taskId": "PRE-V2-SPEAKUP-CONTINUITY-FIX-001",
-    "date": "2026-11-29",
-    "verdict": "PASS_WITH_BACKLOG",
-    "candidateOnly": true,
-    "productionDeploymentStatus": "UNCHANGED",
-    "currentStatus": "SPEAKUP_CONTINUITY_RESTORED",
-    "targetStatus": "SPEAKUP_CONTINUITY_RESTORED",
-    "pluginOnly": true,
-    "coreChanges": false,
-    "statuses": {
-      "rootCause": "ROOT_CAUSE_CONFIRMED",
-      "continuity": "PROACTIVE_DELIVERY_CONTINUITY_FIXED",
-      "messageIdIdempotency": "MESSAGE_ID_IDEMPOTENCY_VERIFIED",
-      "restartRecovery": "RESTART_RECOVERY_VERIFIED",
-      "normalInput": "NORMAL_INPUT_VERIFIED",
-      "steerInput": "STEER_INPUT_VERIFIED",
-      "memoryAnchorGuard": "MEMORY_ANCHOR_GUARD_VERIFIED",
-      "tests": "TEST_VERIFIED",
-      "independentReview": "PASS_WITH_BACKLOG",
-      "git": "GIT_COMMITTED",
-      "bundleRestore": "PASS",
-      "githubBackup": "GITHUB_BACKUP_VERIFIED",
-      "githubVerification": "GITHUB_BACKUP_VERIFIED",
-      "authorityManifest": "AUTHORITY_MANIFEST_UPDATED",
-      "worktrees": "GIT_WORKTREES_CLEAN",
-      "production": "NO_PRODUCTION_CHANGES"
-    },
-    "baseline": {
-      "qqPluginCommit": "6b60732d683a901e1911f39ff4f31df4f0c22d02",
-      "qqPluginTree": "8c547bd321b187c18fc10e3688e3f43d2e13b4d8",
-      "memoryCoreCommit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
-      "memoryCoreTree": "2deee000e2813cdfea981faba6e8364215614bb1"
-    },
-    "candidate": {
-      "qqPlugin": {
-        "repository": "D:/DaFeiYu/Source-Code/Aurabot-Core/canonical/dsh-aurabot-qq",
-        "branch": "dev",
-        "commit": "97455ac2abaefe8778aaea578bcb8a9472141f2e",
-        "tree": "68b561cfb4a0028cf4356bd761b8a0db8d683a00",
-        "bundlePath": "D:/DaFeiYu/Backups/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-20261129/bundles/dsh-aurabot-qq-pre-v2-speakup-continuity-fix-001-2026-11-29.bundle",
-        "bundleSha256": "8a1f801ac58c0f2686dcbaf6aa2071c79063920b182f2a5cc40fa5459ede393d",
-        "bundleBytes": 1667723,
-        "bundleRefs": 26,
-        "bundleTags": 14,
-        "devCommitCount": 37,
-        "mainCommitCount": 19,
-        "bundleVerify": "PASS",
-        "independentRestore": "PASS",
-        "restoredFocusedTests": "27 PASS, 0 FAIL",
-        "gitFsck": "PASS"
-      },
-      "memoryCore": {
-        "branch": "dev",
-        "commit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
-        "tree": "2deee000e2813cdfea981faba6e8364215614bb1",
-        "changed": false
-      }
-    },
-    "implementation": {
-      "continuityLedger": "src/chat/proactive-continuity.js",
-      "deliveryReceipts": "Actual post-redaction/post-hook text and OneBot message_id",
-      "contextInjection": "Ephemeral DSH runtime-context snapshot; not normal user history",
-      "dispatchPaths": [
-        "normal",
-        "steer"
-      ],
-      "memoryAnchor": "Owner-private recall limit 1 plus lexical anchor coverage guard",
-      "additionalLlmCalls": 0,
-      "silenceRetry": "Normal randomized SpeakUp interval; no five-minute silence loop"
-    },
-    "verification": {
-      "focusedTests": "27 PASS, 0 FAIL",
-      "unitTests": "257 PASS, 0 FAIL",
-      "dshIntegrationTests": "13 PASS, 0 FAIL",
-      "externalPreflightTests": "21 PASS, 0 FAIL",
-      "bundleRestoreFocusedTests": "27 PASS, 0 FAIL",
-      "independentReview": "PASS_WITH_BACKLOG",
-      "nodeCheck": "PASS",
-      "diffCheck": "PASS"
-    },
-    "acceptanceBoundaries": {
-      "productionConfigChange": false,
-      "productionServiceRestart": false,
-      "productionDatabaseOrSpoolChange": false,
-      "productionQqMessageSent": false,
-      "credentialRotation": false,
-      "componentMainChange": false,
-      "forcePushOrHistoryRewrite": false,
-      "secondCanonicalRepository": false,
-      "longLivedWorktree": false,
-      "memoryCoreChange": false,
-      "dshSessionArchitectureChange": false,
-      "v2Started": false,
-      "intentBusStarted": false
-    },
-    "report": "D:/DaFeiYu/Reports/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-REPORT.md",
-    "productionEvidence": "D:/DaFeiYu/Backups/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-20261129/evidence/PRODUCTION-NONCHANGE.json",
-    "bundleEvidence": "D:/DaFeiYu/Backups/PRE-V2-SPEAKUP-CONTINUITY-FIX-001-20261129/BUNDLE-VERIFICATION.json",
-    "githubBackup": {
-      "status": "GITHUB_BACKUP_VERIFIED",
-      "repository": "https://github.com/yuchen-0934/Da_Fei_Yu.git",
-      "visibility": "PRIVATE",
-      "backupCommit": "f1bd1bb30a655153f7f475246909845dd5456541",
-      "backupParentCommit": "df7e9f721a29857c07b5e86d79dcb0e29c921024",
-      "remoteCloneVerifiedCommit": "f1bd1bb30a655153f7f475246909845dd5456541",
-      "monorepoPluginSubtreeTree": "68b561cfb4a0028cf4356bd761b8a0db8d683a00",
-      "monorepoCoreSubtreeTree": "2deee000e2813cdfea981faba6e8364215614bb1",
-      "bundleSha256": "8a1f801ac58c0f2686dcbaf6aa2071c79063920b182f2a5cc40fa5459ede393d",
-      "remoteFocusedTests": "27 PASS, 0 FAIL",
-      "fastForwardPush": "PASS",
-      "reportsAndManifestBlobMatch": "PASS"
-    }
-  },
   "v1FinalSeal": {
     "taskId": "V1-FINALIZATION-AND-DEPLOYMENT-001",
     "sealDate": "2026-11-29",
@@ -932,5 +1049,118 @@
       "coreSubtreeTree": "2deee000e2813cdfea981faba6e8364215614bb1",
       "remoteCloneVerified": "PASS"
     }
+  },
+  "v1R1ProductionDeployment": {
+    "taskId": "V1-R1-PRODUCTION-DEPLOY-001",
+    "date": "2026-11-29",
+    "statuses": {
+      "deployment": "V1_R1_PRODUCTION_DEPLOYED",
+      "acceptance": "PRODUCTION_ACCEPTANCE_PASS",
+      "authority": "PRODUCTION_AUTHORITY_ESTABLISHED",
+      "configMigration": "CONFIG_MIGRATION_VERIFIED",
+      "restartRecovery": "RESTART_PERSISTENCE_VERIFIED",
+      "rollbackEntry": "ROLLBACK_ENTRY_VERIFIED",
+      "githubBackup": "GITHUB_BACKUP_PENDING"
+    },
+    "baseline": {
+      "qqPlugin": {
+        "commit": "fee243965d75cd40efe1d61e013ee22ede29aad8",
+        "tree": "0b3f1e6a7f1562b8bd33b005ec3713a955444fad",
+        "tag": "aurabot-plugin-v1-final-2026-11-29-r1"
+      },
+      "memoryCore": {
+        "commit": "75a0dc3a0cf9cdf431f2c20fdec32f5b71ef8dd4",
+        "tree": "2deee000e2813cdfea981faba6e8364215614bb1",
+        "tag": "aurabot-core-v1-final-2026-11-29"
+      },
+      "monorepoPreDeployCommit": "35828ca89c7515e69a0d000354343742d7581a33"
+    },
+    "releases": {
+      "plugin": {
+        "path": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-v1-final-2026-11-29-r1",
+        "sha256": "30537f51bdb35e9a01d5edfe7b52d1a4245f54785978ed1d20d7d39532bd65b4",
+        "payloadFiles": 115
+      },
+      "core": {
+        "path": "D:/DaFeiYu/Runtime/MemoryCore-R3-Prod",
+        "sourceRelease": "D:/DaFeiYu/Runtime/releases/memory-core-r3-v1-r1-20261129",
+        "sha256": "e8d647dabf818342a40f513c9f0b9c08826bcad8e908d7c52b4a4fda35426ae1",
+        "payloadFiles": 58
+      }
+    },
+    "backup": {
+      "root": "D:/DaFeiYu/Backups/V1-R1-PRODUCTION-DEPLOY-001-20261129",
+      "consistentSnapshotSha256": "203fe550d5c6aa477dfa663eb6b651e7c4a84512febf4b81e4d3784e782e481b",
+      "integrity": "ok",
+      "foreignKeyViolations": 0,
+      "isolatedRestore": "PASS",
+      "portableRestore": "PASS",
+      "artifactHashVerification": "1084/1084 PASS",
+      "dpapiFilesVerified": 15
+    },
+    "migration": {
+      "endpoint": "/aurabot/api/config/migrate",
+      "expectedRevisionSource": "real pre-migration Core snapshot",
+      "preRevision": "105afa1a169acf17caa3e7ae3606022f034731935441c309f9fbfe71dbaa7c97",
+      "postRevision": "1b19865c8f3a1a1cf7689fe6c9bbe07bd3c267a38810b9338b66e9704d590950",
+      "touchedCount": 74,
+      "fieldComparison": "74/74 MATCH",
+      "pluginLegacyOwnerFieldsRemoved": true,
+      "migrationSourceRemovedAfterVerification": true
+    },
+    "runtime": {
+      "corePid": 28396,
+      "webPid": 27188,
+      "snowlumaPid": 23380,
+      "listeners": [
+        "127.0.0.1:7921",
+        "127.0.0.1:43121",
+        "127.0.0.1:3000",
+        "127.0.0.1:3001",
+        "127.0.0.1:5099"
+      ],
+      "identityId": "aurabot-dafeiyu-core",
+      "onebotState": "connected",
+      "ownerProactiveEnabled": true,
+      "diaryPublishEnabled": true,
+      "moodValue": 60,
+      "databaseIntegrity": "ok",
+      "foreignKeyViolations": 0
+    },
+    "rollback": {
+      "pluginRelease": "D:/DaFeiYu/Runtime/releases/dsh-aurabot-qq-pre-v2-authority-20261128",
+      "coreRuntimeArchive": "D:/DaFeiYu/Runtime/MemoryCore-R3-Prod.pre-v1-r1-20261129",
+      "webRollbackJunction": "D:/DaFeiYu/Runtime/DSH-Prod/dsh-home/profiles/web/node_modules/dsh-aurabot-qq.pre-v1-r1-20261129",
+      "desktopRollbackJunction": "D:/DSH/DSH-Home/profiles/desktop/node_modules/dsh-aurabot-qq.pre-v1-r1-20261129",
+      "status": "ROLLBACK_ENTRY_VERIFIED"
+    },
+    "acceptance": {
+      "verdict": "PASS_WITH_BACKLOG",
+      "status": "PRODUCTION_ACCEPTANCE_PASS",
+      "pluginUnit": "268 PASS, 0 FAIL",
+      "pluginDshIntegration": "13 PASS, 0 FAIL",
+      "pluginExternalPreflight": "21 PASS, 0 FAIL",
+      "coreFullSuite": "302 PASS, 0 FAIL",
+      "productionQqTestMessageSent": false,
+      "productionForgetExecuted": false,
+      "desktopRuntimeStarted": false
+    },
+    "backlog": [
+      "P2-BILI-FILTER-SHAPE: anonymous Bilibili refresh logs filter-shape error; non-blocking for V1-R1, prioritize in V2."
+    ],
+    "reports": {
+      "deployment": "Reports/V1-R1-PRODUCTION-DEPLOY-001-REPORT.md",
+      "backup": "Reports/V1-R1-PRODUCTION-BACKUP-001-REPORT.md",
+      "migration": "Reports/V1-R1-CONFIG-MIGRATION-001-REPORT.md",
+      "acceptance": "Reports/V1-R1-PRODUCTION-ACCEPTANCE-001-REPORT.md",
+      "evidence": "Manifests/v1-r1-production-2026-11-29/evidence/"
+    }
+  },
+  "v1Lifecycle": {
+    "taskId": "V1-LIFECYCLE-CLOSE-001",
+    "status": "V1_LIFECYCLE_CLOSE_PENDING",
+    "productionBaseline": "AURABOT-V1-R1-PRODUCTION-2026-11-29",
+    "mainStability": "V1-R1 main and formal tags remain immutable",
+    "next": "Verify ordinary Monorepo push by independent remote clone, then close V1 and start V2-ENTRY-001 on dev."
   }
 }
